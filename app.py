@@ -12,6 +12,7 @@ import folium
 from folium.plugins import MarkerCluster
 from streamlit_folium import st_folium
 from streamlit_geolocation import streamlit_geolocation
+from districts import DISTRICTS_BY_STATE, ALL_DISTRICTS
 
 # ── Distance ──────────────────────────────────────────────────────────────────
 
@@ -183,13 +184,6 @@ def load_and_build(csv_file, leaf_size):
 
 # ── Prompt parser ─────────────────────────────────────────────────────────────
 
-CITY_COORDS = {
-    "bengaluru": (12.9716, 77.5946), "bangalore": (12.9716, 77.5946), "mumbai": (19.0760, 72.8777),
-    "delhi": (28.6139, 77.2090), "chennai": (13.0827, 80.2707), "hyderabad": (17.3850, 78.4867),
-    "kolkata": (22.5726, 88.3639), "pune": (18.5204, 73.8567), "ahmedabad": (23.0225, 72.5714),
-    "kochi": (9.9312, 76.2673), "lucknow": (26.8467, 80.9462), "jaipur": (26.9124, 75.7873),
-    "kozhikode": (11.2588, 75.7804), "calicut": (11.2588, 75.7804),
-}
 SPEC_KEYWORDS = {
     "cardiac": "Cardiac", "heart": "Cardiac", "neuro": "Neurology", "ortho": "Orthopaedic",
     "bone": "Orthopaedic", "child": "Paediatric", "paediatric": "Paediatric", "pediatric": "Paediatric",
@@ -199,14 +193,45 @@ SPEC_KEYWORDS = {
     "lung": "Pulmonology", "pulmonology": "Pulmonology", "gastro": "Gastroenterology",
 }
 
+def resolve_place(place_name):
+    if not place_name:
+        return None
+    p = place_name.strip().lower()
+    if p in ALL_DISTRICTS:
+        return place_name.title(), ALL_DISTRICTS[p]
+    for key, coords in ALL_DISTRICTS.items():
+        if key in p or p in key:
+            if len(key) >= 4:
+                return key.title(), coords
+    return None
+
 def parse_prompt(text):
     t = text.lower()
     res = {"city": None, "qlat": None, "qlon": None, "radius": None, "k": None, "spec": None,
            "emergency": False, "mode": "range"}
-    for city, coords in CITY_COORDS.items():
-        if city in t:
-            res["city"], (res["qlat"], res["qlon"]) = city.title(), coords
+    
+    # Check known districts/cities across India
+    for key in sorted(ALL_DISTRICTS.keys(), key=len, reverse=True):
+        if len(key) >= 3 and re.search(rf"\b{re.escape(key)}\b", t):
+            res["city"] = key.title()
+            res["qlat"], res["qlon"] = ALL_DISTRICTS[key]
             break
+            
+    # Check preposition patterns if not matched directly
+    if not res["city"]:
+        patterns = [
+            r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,25}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top|$))",
+            r"([a-zA-Z]{3,20})\s+hospitals?",
+        ]
+        for pat in patterns:
+            if m := re.search(pat, t):
+                cand = m.group(1).strip()
+                if cand not in ("emergency", "cardiac", "neuro", "ortho", "general", "pediatric", "paediatric"):
+                    match = resolve_place(cand)
+                    if match:
+                        res["city"], (res["qlat"], res["qlon"]) = match
+                        break
+
     if m := re.search(r"(\d+(?:\.\d+)?)\s*km", t):
         res["radius"] = float(m.group(1))
     if m := (re.search(r"(?:top|nearest|closest)\s*(\d+)", t)
@@ -306,37 +331,51 @@ parsed = parse_prompt(prompt) if prompt else {}
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 
-CITIES = {"Bengaluru":(12.9716,77.5946), "Mumbai":(19.0760,72.8777), "Delhi":(28.6139,77.2090),
-          "Chennai":(13.0827,80.2707), "Hyderabad":(17.3850,78.4867), "Kolkata":(22.5726,88.3639),
-          "Pune":(18.5204,73.8567), "Ahmedabad":(23.0225,72.5714), "Kochi":(9.9312,76.2673),
-          "Lucknow":(26.8467,80.9462), "Jaipur":(26.9124,75.7873), "Kozhikode":(11.2588,75.7804),
-          "Current Location":(0.0,0.0), "Custom":(0.0,0.0)}
-
 with st.sidebar:
     st.markdown('<div class="tg-eyebrow">⚙ CONSOLE</div>', unsafe_allow_html=True)
     st.markdown("### Search Controls")
     st.divider()
 
-    default_city = parsed.get("city") if parsed.get("city") in CITIES else "Bengaluru"
-    city = st.selectbox("Origin city", list(CITIES.keys()), index=list(CITIES.keys()).index(default_city))
+    origin_type = st.radio("Origin Selection", ["District / State", "Current Location", "Custom Coordinates"],
+                           horizontal=True)
 
-    if city == "Custom":
-        qlat = st.number_input("Latitude", value=12.9757, format="%.4f")
-        qlon = st.number_input("Longitude", value=77.6011, format="%.4f")
-    elif city == "Current Location":
+    if origin_type == "Custom Coordinates":
+        qlat = st.number_input("Latitude", value=11.0510, format="%.4f")
+        qlon = st.number_input("Longitude", value=76.0711, format="%.4f")
+        city = "Custom"
+    elif origin_type == "Current Location":
         loc = streamlit_geolocation()
         if loc and loc.get("latitude"):
             qlat, qlon = loc["latitude"], loc["longitude"]
+            city = "Current Location"
             st.success(f"Location: {qlat:.4f}, {qlon:.4f}")
         else:
-            # Never silently search from (0,0) — that returns hospitals
-            # from a random part of the world. Stop until we know where
-            # you are.
             st.warning("Location not detected yet — click the button above, "
-                       "or pick a city / enter Custom coordinates instead.")
+                       "or select a District / State instead.")
             st.stop()
     else:
-        qlat, qlon = CITIES[city]
+        # Determine default state and district
+        default_state = "Kerala"
+        default_district = "Malappuram"
+        if parsed.get("city"):
+            p_low = parsed["city"].lower()
+            for s, dists in DISTRICTS_BY_STATE.items():
+                for d_name in dists:
+                    if p_low in d_name.lower():
+                        default_state, default_district = s, d_name
+                        break
+        
+        state_names = list(DISTRICTS_BY_STATE.keys())
+        state = st.selectbox("State / Region", state_names, 
+                             index=state_names.index(default_state) if default_state in state_names else 0)
+        
+        districts_in_state = DISTRICTS_BY_STATE[state]
+        dist_names = list(districts_in_state.keys())
+        dist_idx = dist_names.index(default_district) if default_district in dist_names else 0
+        district = st.selectbox("District / City", dist_names, index=dist_idx)
+        
+        qlat, qlon = districts_in_state[district]
+        city = district
 
     mode = st.radio("Search mode", ["Range search", "Nearest (NN)", "k-Nearest (k-NN)"],
                     index={"range":0,"nn":1,"knn":2}.get(parsed.get("mode"), 0))
@@ -363,7 +402,7 @@ with st.sidebar:
 # A city named in the prompt moves the origin — but an explicit manual
 # choice (Current Location / Custom) always wins, so leftover prompt text
 # can never silently search a different place than the one you picked.
-if parsed.get("qlat") and city not in ("Current Location", "Custom"):
+if parsed.get("qlat") and origin_type not in ("Current Location", "Custom Coordinates"):
     qlat, qlon = parsed["qlat"], parsed["qlon"]
     city = parsed.get("city", city)
 

@@ -92,6 +92,28 @@ HEALTH_HINT = re.compile(
 )
 
 
+ACRONYMS = {
+    "aiims", "phc", "chc", "uhc", "esi", "esic", "ent", "icu", "dh", "rh", "mch",
+    "gh", "inhs", "sdh", "ah", "dnb", "opd", "tb", "ayush", "nabh",
+}
+
+
+def capitalize_name(name):
+    """Ensure every word in the hospital name starts with a capital letter,
+    while preserving standard Indian medical acronyms (PHC, CHC, AIIMS, etc.)."""
+    words = name.split()
+    res = []
+    for w in words:
+        bare = re.sub(r"[^a-zA-Z0-9]", "", w).lower()
+        if bare in ACRONYMS:
+            res.append(w.upper())
+        elif (w.isupper() and len(w) > 1) or w.islower():
+            res.append(w.capitalize())
+        else:
+            res.append(w[0].upper() + w[1:] if len(w) > 0 else w)
+    return " ".join(res)
+
+
 def clean_name(name):
     """Trim obviously-bad OSM names; return None if it can't be salvaged."""
     # "Malabar Eye Hospital;Seventh Day English Medium School" -> first part.
@@ -105,7 +127,7 @@ def clean_name(name):
         return None
     if not HEALTH_HINT.search(name):
         return None
-    return name
+    return capitalize_name(name)
 
 
 def _haversine_km(lat1, lon1, lat2, lon2):

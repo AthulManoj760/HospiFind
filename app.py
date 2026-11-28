@@ -149,11 +149,30 @@ class BallTree:
 
 # ── Load & build (cached) ─────────────────────────────────────────────────────
 
+ACRONYMS = {
+    "aiims", "phc", "chc", "uhc", "esi", "esic", "ent", "icu", "dh", "rh", "mch",
+    "gh", "inhs", "sdh", "ah", "dnb", "opd", "tb", "ayush", "nabh",
+}
+
+def format_name(name):
+    """Capitalizes the first letter of each word while preserving standard acronyms."""
+    words = name.split()
+    res = []
+    for w in words:
+        bare = re.sub(r"[^a-zA-Z0-9]", "", w).lower()
+        if bare in ACRONYMS:
+            res.append(w.upper())
+        elif (w.isupper() and len(w) > 1) or w.islower():
+            res.append(w.capitalize())
+        else:
+            res.append(w[0].upper() + w[1:] if len(w) > 0 else w)
+    return " ".join(res)
+
 @st.cache_resource(show_spinner=False)
 def load_and_build(csv_file, leaf_size):
     with open(csv_file, encoding="utf-8") as f:
         hospitals = [{
-            "name": r["name"], "lat": float(r["latitude"]), "lon": float(r["longitude"]),
+            "name": format_name(r["name"]), "lat": float(r["latitude"]), "lon": float(r["longitude"]),
             "spec": r["speciality"], "beds": int(r["beds"]),
             "emergency": r["emergency"].strip().lower() == "true",
             "city": r.get("city", ""), "state": r.get("state", ""),

@@ -326,6 +326,13 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover { border-color:rgba(45,212
 .tg-pass { background:var(--teal-dim); color:var(--teal); border:1px solid rgba(45,212,191,.35); }
 .tg-fail { background:rgba(239,68,68,.12); color:#F87171; border:1px solid rgba(239,68,68,.35); }
 .tg-pass, .tg-fail { display:inline-flex; gap:6px; padding:5px 12px; border-radius:8px; font-family:'IBM Plex Mono',monospace; font-size:.8rem; font-weight:600; }
+.tg-telemetry { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--teal); border-radius:10px; padding:10px 14px; margin:10px 0 12px 0; }
+.tg-telemetry-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.tg-telemetry-tag { font-family:'IBM Plex Mono',monospace; font-size:0.65rem; color:var(--low); text-transform:uppercase; letter-spacing:0.1em; font-weight:600; }
+.tg-telemetry-status { display:inline-flex; align-items:center; gap:5px; font-family:'IBM Plex Mono',monospace; font-size:0.65rem; color:var(--teal); font-weight:600; }
+.tg-telemetry-dot { width:6px; height:6px; border-radius:50%; background:var(--teal); box-shadow:0 0 6px var(--teal); display:inline-block; }
+.tg-telemetry-name { font-family:'Space Grotesk',sans-serif; font-size:1.0rem; font-weight:600; color:var(--hi); line-height:1.25; }
+.tg-telemetry-coords { font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:var(--mid); margin-top:3px; }
 div[data-testid="stExpander"], div[data-testid="stForm"] { background:var(--panel); border:1px solid var(--line) !important; border-radius:10px; }
 hr { border-color:var(--line) !important; }
 .stCaption, [data-testid="stCaptionContainer"] { color:var(--low) !important; }
@@ -334,6 +341,29 @@ hr { border-color:var(--line) !important; }
 
 def pill(text, er=False):
     return f'<span class="tg-pill{" er" if er else ""}">{text}</span>'
+
+def render_telemetry_badge(location_name, lat, lon, status="LOCKED"):
+    st.markdown(f"""
+<div class="tg-telemetry">
+  <div class="tg-telemetry-head">
+    <span class="tg-telemetry-tag">ORIGIN TARGET</span>
+    <span class="tg-telemetry-status"><span class="tg-telemetry-dot"></span>{status}</span>
+  </div>
+  <div class="tg-telemetry-name">{location_name}</div>
+  <div class="tg-telemetry-coords">LAT {lat:.4f}° &nbsp;·&nbsp; LON {lon:.4f}°</div>
+</div>
+""", unsafe_allow_html=True)
+
+def render_telemetry_warning(message):
+    st.markdown(f"""
+<div class="tg-telemetry" style="border-left-color: #F87171;">
+  <div class="tg-telemetry-head">
+    <span class="tg-telemetry-tag">ORIGIN TARGET</span>
+    <span class="tg-telemetry-status" style="color: #F87171;"><span class="tg-telemetry-dot" style="background: #F87171; box-shadow: 0 0 6px #F87171;"></span>NOT RESOLVED</span>
+  </div>
+  <div class="tg-telemetry-coords" style="color: #F87171;">{message}</div>
+</div>
+""", unsafe_allow_html=True)
 
 def place(h):
     """City/state label; real OSM data only tags these sometimes."""
@@ -380,27 +410,28 @@ with st.sidebar:
             match = resolve_place(place_input.strip())
             if match:
                 city, (qlat, qlon) = match
-                st.success(f"📍 Pinpointed: **{city}**\n`({qlat:.4f}, {qlon:.4f})`")
+                render_telemetry_badge(city, qlat, qlon, "LOCKED")
             else:
-                st.warning(f"Could not pinpoint '{place_input}'. Try adding district/state (e.g. '{place_input}, Kerala').")
+                render_telemetry_warning(f"Could not pinpoint '{place_input}'. Try adding district (e.g. '{place_input}, Kozhikode').")
                 qlat, qlon = 11.2185, 75.8458
                 city = place_input
         else:
             qlat, qlon = 11.2185, 75.8458
             city = "Pantheerankavu"
+            render_telemetry_badge(city, qlat, qlon, "LOCKED")
     elif origin_type == "Custom Coordinates":
         qlat = st.number_input("Latitude", value=11.0510, format="%.4f")
         qlon = st.number_input("Longitude", value=76.0711, format="%.4f")
-        city = "Custom"
+        city = "Custom Origin"
+        render_telemetry_badge("Custom Coordinates", qlat, qlon, "MANUAL")
     elif origin_type == "Current Location":
         loc = streamlit_geolocation()
         if loc and loc.get("latitude"):
             qlat, qlon = loc["latitude"], loc["longitude"]
             city = "Current Location"
-            st.success(f"Location: {qlat:.4f}, {qlon:.4f}")
+            render_telemetry_badge("Current Location", qlat, qlon, "GPS SYNCED")
         else:
-            st.warning("Location not detected yet — click the button above, "
-                       "or select a District / State instead.")
+            render_telemetry_warning("Awaiting GPS location detection. Click the button above, or select Search Any Place.")
             st.stop()
     else:
         # Determine default state and district
@@ -425,6 +456,7 @@ with st.sidebar:
         
         qlat, qlon = districts_in_state[district]
         city = district
+        render_telemetry_badge(district, qlat, qlon, "LOCKED")
 
     mode = st.radio("Search mode", ["Range search", "Nearest (NN)", "k-Nearest (k-NN)"],
                     index={"range":0,"nn":1,"knn":2}.get(parsed.get("mode"), 0))

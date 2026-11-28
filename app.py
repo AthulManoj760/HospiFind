@@ -1,8 +1,7 @@
 """
-Nearby Hospital Finder — Ball Tree Range + NN/kNN Search
-Real hospitals across India (OpenStreetMap). Run: streamlit run app.py
+HospiFind — Ball Tree Range + NN/kNN Search
+Real hospitals across India (OpenStreetMap). Run: python -m streamlit run app.py
 Requires: india_hospitals_real.csv (generate with: python ingest_real_data.py).
-Falls back to the synthetic india_hospitals_1m.csv if real data is absent.
 
 Data: © OpenStreetMap contributors, licensed ODbL 1.0.
 """
@@ -273,16 +272,10 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-REAL_CSV, SYNTH_CSV = "india_hospitals_real.csv", "india_hospitals_1m.csv"
-if os.path.exists(REAL_CSV):
-    CSV_FILE = REAL_CSV
-    DATA_SOURCE = "Real data · © OpenStreetMap contributors (ODbL)"
-elif os.path.exists(SYNTH_CSV):
-    CSV_FILE = SYNTH_CSV
-    DATA_SOURCE = "SYNTHETIC demo data — run python ingest_real_data.py for real data"
-else:
-    st.error(f"No dataset found. Run 'python ingest_real_data.py' to fetch real data, "
-             f"or keep '{SYNTH_CSV}' in this folder.")
+CSV_FILE = "india_hospitals_real.csv"
+DATA_SOURCE = "Real data · © OpenStreetMap contributors (ODbL)"
+if not os.path.exists(CSV_FILE):
+    st.error(f"Dataset '{CSV_FILE}' not found. Run 'python ingest_real_data.py' to fetch real hospital data.")
     st.stop()
 
 # ── Prompt UX ──────────────────────────────────────────────────────────────────

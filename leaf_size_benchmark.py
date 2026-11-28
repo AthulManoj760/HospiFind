@@ -5,8 +5,7 @@ Builds the Ball Tree at multiple leaf_size values, times build +
 search at each, and reports/plots which leaf_size minimizes total time.
 
 Run: python leaf_size_benchmark.py
-Requires: a hospital CSV in the same folder (india_hospitals_real.csv is
-          preferred; india_hospitals_1m.csv is used as a fallback) and
+Requires: india_hospitals_real.csv in the same folder and
           matplotlib installed (pip install -r requirements.txt)
 """
 
@@ -87,13 +86,12 @@ class BallTree:
         go(self.root)
         return heap
 
-# ── Load dataset (real OSM data preferred, synthetic fallback) ───────────────
+# ── Load dataset (real OSM data) ──────────────────────────────────────────────
 
 import os
-DATA_FILE = next((p for p in ("india_hospitals_real.csv", "india_hospitals_1m.csv")
-                  if os.path.exists(p)), None)
-if not DATA_FILE:
-    raise SystemExit("No dataset found. Run: python ingest_real_data.py")
+DATA_FILE = "india_hospitals_real.csv"
+if not os.path.exists(DATA_FILE):
+    raise SystemExit("Dataset 'india_hospitals_real.csv' not found. Run: python ingest_real_data.py")
 
 print(f"Loading {DATA_FILE} ...")
 with open(DATA_FILE, encoding="utf-8") as f:

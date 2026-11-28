@@ -1,7 +1,7 @@
 """
 Ingest REAL hospital data for India from OpenStreetMap (Overpass API)
 =====================================================================
-Replaces the synthetic india_hospitals_1m.csv with real, mapped hospitals.
+Fetches and cleans real, mapped hospitals across India from OpenStreetMap.
 
 Output: india_hospitals_real.csv with the exact schema the app expects:
     name, latitude, longitude, speciality, beds, emergency, city, state, source

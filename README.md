@@ -19,9 +19,6 @@ brute-force validation, an interactive folium map, and a leaf-size tuning benchm
   records carry an `emergency` tag and ~0.2% carry a `beds` tag, so those fields mean
   "tagged in OSM", not "verified absent". The "Emergency dept only" filter therefore
   matches only tagged facilities.
-- **Synthetic fallback:** `india_hospitals_1m.csv` (the original 1,000,000-row project-
-  requirement dataset) is used automatically if the real CSV is absent, so the app always
-  runs.
 
 ## Quick start
 

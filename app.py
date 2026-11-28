@@ -555,21 +555,42 @@ button[data-baseweb="tab"][aria-selected="true"] {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
 }
 
-/* Hospital Activity Tile Border Wrapper */
-div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: var(--bg-card) !important;
+/* Folium Map Iframe Styling */
+iframe[title="streamlit_folium.st_folium"] {
+    border-radius: 18px !important;
+    border: 1px solid var(--border-subtle) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+    display: block !important;
+}
+
+/* Outer Scroll Container for Cards */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(> div[style*="overflow"]) {
+    background: transparent !important;
     border: 1px solid var(--border-subtle) !important;
     border-radius: 18px !important;
-    padding: 16px 18px !important;
-    margin-bottom: 12px !important;
+    padding: 10px !important;
+    box-shadow: none !important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(> div[style*="overflow"]):hover {
+    transform: none !important;
+    background: transparent !important;
+}
+
+/* Individual Hospital Activity Cards */
+div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"])) {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 16px !important;
+    padding: 14px 16px !important;
+    margin-bottom: 10px !important;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"])):hover {
     background: var(--bg-card-hover) !important;
     border-color: var(--border-highlight) !important;
     transform: translateY(-1px);
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Secondary Capsule Buttons inside Cards */
@@ -1064,29 +1085,36 @@ tab_radar, tab_engine = st.tabs(["Facility Radar & Map", "Engine Diagnostics"])
 focused = st.session_state.get("focused_hospital")
 
 with tab_radar:
-    col_map, col_results = st.columns([1.5, 1.2], gap="large")
-
-    with col_map:
-        st.markdown(f"### Interactive Map Radar")
-        
-        # Focus Status / Reset Banner
+    # ── Top Summary Header Row (Aligned across full width) ──
+    h_c1, h_c2, h_c3, h_c4 = st.columns([1.6, 0.8, 0.8, 0.8])
+    with h_c1:
         if focused:
-            f_col1, f_col2 = st.columns([3.2, 1.2])
-            f_col1.markdown(f"""
-            <div style="background: var(--system-blue-dim); border: 1px solid rgba(10, 132, 255, 0.35); border-radius: 12px; padding: 7px 14px; font-size: 0.82rem; color: var(--system-blue); font-weight: 600; display: flex; align-items: center; gap: 6px;">
-              <span>📍</span> Focused #{focused['rank']:02d}: {focused['name']} ({focused['dist']:.2f} km)
+            f_col_info, f_col_btn = st.columns([2.5, 1.2])
+            f_col_info.markdown(f"""
+            <div style="background:var(--system-blue-dim); border:1px solid rgba(10,132,255,0.35); border-radius:12px; padding:7px 12px; font-size:0.82rem; color:var(--system-blue); font-weight:700;">
+              📍 Target #{focused['rank']:02d}: {focused['name']} ({focused['dist']:.2f} km)
             </div>
             """, unsafe_allow_html=True)
-            if f_col2.button("Reset View", key="reset_focus", use_container_width=True):
+            if f_col_btn.button("Reset View", key="reset_focus", use_container_width=True):
                 del st.session_state["focused_hospital"]
                 st.rerun()
-            
-            map_lat, map_lon = focused["lat"], focused["lon"]
-            map_zoom = 16
         else:
-            st.caption(f"Showing facilities relative to origin: **{city}** ({qlat:.4f}, {qlon:.4f})")
-            map_lat, map_lon = qlat, qlon
-            map_zoom = 12
+            st.markdown(f"### Healthcare Radar · {search_label}")
+            st.caption(f"Origin: **{city}** ({qlat:.4f}, {qlon:.4f}) · Straight-line geodesic distance (Haversine)")
+
+    h_c2.metric("Matching", f"{len(results):,}")
+    h_c3.metric("Total DB", f"{TOTAL:,}")
+    h_c4.metric("Engine Time", f"{bt_us:.0f} µs")
+
+    st.write("")
+
+    # ── Aligned Split View (Map & Hospital List Start at the Exact Same Line) ──
+    MAP_HEIGHT = 620
+    col_map, col_results = st.columns([1.4, 1.2], gap="large")
+
+    with col_map:
+        map_lat, map_lon = (focused["lat"], focused["lon"]) if focused else (qlat, qlon)
+        map_zoom = 16 if focused else 12
 
         m = folium.Map(location=[map_lat, map_lon], zoom_start=map_zoom, tiles="OpenStreetMap")
         
@@ -1164,28 +1192,17 @@ with tab_radar:
         ).add_to(m)
         folium.LayerControl().add_to(m)
 
-        map_data = st_folium(m, width="100%", height=580, key="folium_radar")
+        map_data = st_folium(m, width="100%", height=MAP_HEIGHT, key="folium_radar")
         if map_data and map_data.get("last_clicked"):
             c = map_data["last_clicked"]
             st.info(f"Map pin clicked: ({c['lat']:.4f}, {c['lng']:.4f})")
 
     with col_results:
-        st.markdown(f"### {search_label}")
-        
-        # Summary Glance Metrics
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Matching", f"{len(results):,}")
-        m2.metric("Total DB", f"{TOTAL:,}")
-        m3.metric("Engine Time", f"{bt_us:.0f} µs")
-
-        st.caption("Straight-line radial distance calculated via Haversine metric (Earth R = 6,371 km).")
-        st.write("")
-
         if not results:
             st.markdown(f"""
-            <div class="ah-card" style="text-align: center; padding: 36px 20px;">
+            <div class="ah-card" style="text-align: center; padding: 48px 20px; height: {MAP_HEIGHT}px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
               <div style="margin-bottom: 12px; color: var(--text-tertiary);">
-                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="22" y1="12" x2="18" y2="12"></line>
                   <line x1="6" y1="12" x2="2" y2="12"></line>
@@ -1193,17 +1210,14 @@ with tab_radar:
                   <line x1="12" y1="22" x2="12" y2="18"></line>
                 </svg>
               </div>
-              <b style="color: var(--text-primary); font-size: 1.05rem;">No Facilities Found</b>
-              <div style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 6px;">
-                Try expanding your search radius or adjusting medical filters.
+              <b style="color: var(--text-primary); font-size: 1.1rem;">No Facilities Found</b>
+              <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 8px; max-width: 280px;">
+                Try expanding your search radius or disabling filters like Emergency Dept Only.
               </div>
             </div>
             """, unsafe_allow_html=True)
         else:
-            if len(results) > 50:
-                st.caption(f"Showing top 50 of {len(results):,} facilities (scroll to explore)")
-            
-            with st.container(height=580):
+            with st.container(height=MAP_HEIGHT):
                 for rank, (dist, h) in enumerate(results[:50], 1):
                     with st.container(border=True):
                         er_pill_html = """<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>""" if h["emergency"] else ''

@@ -185,12 +185,19 @@ def load_and_build(csv_file, leaf_size):
 # ── Prompt parser ─────────────────────────────────────────────────────────────
 
 SPEC_KEYWORDS = {
-    "cardiac": "Cardiac", "heart": "Cardiac", "neuro": "Neurology", "ortho": "Orthopaedic",
-    "bone": "Orthopaedic", "child": "Paediatric", "paediatric": "Paediatric", "pediatric": "Paediatric",
-    "cancer": "Oncology", "oncology": "Oncology", "maternity": "Maternity", "eye": "Eye & ENT",
-    "ent": "Eye & ENT", "trauma": "Trauma & Emergency", "emergency": "Trauma & Emergency",
-    "skin": "Dermatology", "urology": "Urology", "kidney": "Nephrology", "nephrology": "Nephrology",
-    "lung": "Pulmonology", "pulmonology": "Pulmonology", "gastro": "Gastroenterology",
+    "cardiac": "Cardiac", "cardiology": "Cardiac", "heart": "Cardiac",
+    "neuro": "Neurology", "neurology": "Neurology",
+    "ortho": "Orthopaedic", "orthopaedic": "Orthopaedic", "orthopedics": "Orthopaedic", "bone": "Orthopaedic",
+    "child": "Paediatric", "paediatric": "Paediatric", "pediatric": "Paediatric", "pediatrics": "Paediatric",
+    "cancer": "Oncology", "oncology": "Oncology",
+    "maternity": "Maternity", "obstetrics": "Maternity",
+    "eye": "Eye & ENT", "ent": "Eye & ENT", "ophthalmology": "Eye & ENT",
+    "trauma": "Trauma & Emergency", "emergency": "Trauma & Emergency",
+    "skin": "Dermatology", "dermatology": "Dermatology",
+    "urology": "Urology",
+    "kidney": "Nephrology", "nephrology": "Nephrology",
+    "lung": "Pulmonology", "pulmonology": "Pulmonology",
+    "gastro": "Gastroenterology", "gastroenterology": "Gastroenterology",
 }
 
 def resolve_place(place_name):
@@ -281,7 +288,7 @@ def parse_prompt(text):
 
 # ── Page setup & Apple Health Dark Theme ──────────────────────────────────────
 
-st.set_page_config(page_title="HospiFind · Healthcare Radar", page_icon="🩺", layout="wide")
+st.set_page_config(page_title="HospiFind · Spatial Healthcare Radar", page_icon=":hospital:", layout="wide")
 
 st.markdown("""
 <style>
@@ -291,7 +298,7 @@ st.markdown("""
     --bg-base: #000000;
     --bg-card: #1C1C1E;
     --bg-card-hover: #2C2C2E;
-    --bg-card-secondary: #242426;
+    --bg-card-secondary: #252528;
     --border-subtle: rgba(255, 255, 255, 0.08);
     --border-highlight: rgba(255, 255, 255, 0.16);
     --text-primary: #FFFFFF;
@@ -365,8 +372,8 @@ h1, h2, h3, h4 {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 26px;
     color: white;
+    flex-shrink: 0;
 }
 
 .ah-title {
@@ -527,7 +534,7 @@ button[data-baseweb="tab"] {
     color: var(--text-secondary) !important;
     font-weight: 600 !important;
     font-size: 0.95rem !important;
-    padding: 10px 20px !important;
+    padding: 10px 22px !important;
     border: none !important;
     transition: all 0.2s ease;
 }
@@ -604,7 +611,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
 .ah-pill {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     font-size: 0.72rem;
     font-weight: 600;
     padding: 3px 10px;
@@ -699,9 +706,9 @@ button[data-baseweb="tab"][aria-selected="true"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 32px;
     margin: 0 auto 18px auto;
     box-shadow: 0 6px 20px rgba(255, 55, 95, 0.35);
+    color: white;
 }
 
 /* Buttons */
@@ -726,21 +733,25 @@ div[data-testid="stExpander"] {
 </style>
 """, unsafe_allow_html=True)
 
-# ── Header & Masthead ─────────────────────────────────────────────────────────
+# ── Header & Masthead (Vector SF Symbol ECG Wave) ─────────────────────────────
 
 st.markdown("""
 <div class="ah-mast">
   <div class="ah-brand-group">
-    <div class="ah-icon-badge">🩺</div>
+    <div class="ah-icon-badge">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
     <div>
       <h1 class="ah-title">HospiFind</h1>
-      <div class="ah-subtitle">Healthcare Spatial Radar &nbsp;·&nbsp; Ball Tree Geodesic Engine</div>
+      <div class="ah-subtitle">Spatial Healthcare Radar &nbsp;·&nbsp; Ball Tree Geodesic Engine</div>
     </div>
   </div>
   <div class="ah-stats-chips">
-    <div class="ah-stat-chip active"><span class="ah-dot"></span>52,100 Mapped</div>
-    <div class="ah-stat-chip">Real OSM Facility Data</div>
-    <div class="ah-stat-chip">Haversine Metric</div>
+    <div class="ah-stat-chip active"><span class="ah-dot"></span>52,100 Facilities Indexed</div>
+    <div class="ah-stat-chip">OpenStreetMap Registry</div>
+    <div class="ah-stat-chip">Geodesic Haversine</div>
   </div>
 </div>
 """, unsafe_allow_html=True)
@@ -755,38 +766,44 @@ if not os.path.exists(CSV_FILE):
 
 prompt = st.text_input(
     "Search any place or medical requirement",
-    placeholder="Try: '3 nearest cardiac hospitals near Mumbai' or 'emergency hospitals in Kozhikode' or 'Pantheerankavu'",
+    placeholder="Enter location or query (e.g. '3 nearest cardiac hospitals near Mumbai', 'Kozhikode', 'Pantheerankavu')...",
     label_visibility="collapsed"
 )
 parsed = parse_prompt(prompt) if prompt else {}
 
-# Quick Category Filter Pills (Apple Health Category Filter)
+# Quick Category Filter Pills (Professional Clean Taxonomy)
 quick_categories = [
-    "All",
-    "🚨 24x7 ER",
-    "❤️ Cardiac",
-    "👶 Paediatric",
-    "🦴 Orthopaedic",
-    "🧠 Neurology",
-    "👁️ Eye & ENT",
-    "🎗️ Oncology"
+    "All Facilities",
+    "24/7 Emergency",
+    "Cardiology",
+    "Pediatrics",
+    "Orthopedics",
+    "Neurology",
+    "Ophthalmology & ENT",
+    "Oncology"
 ]
-selected_pill = st.pills("Quick Specialty Filters", quick_categories, default="All", label_visibility="collapsed")
+selected_pill = st.pills("Specialty Filter", quick_categories, default="All Facilities", label_visibility="collapsed")
 
-# Map quick category pill to specialty / emergency
-if selected_pill == "🚨 24x7 ER":
+# Map selected category pill to filter criteria
+if selected_pill == "24/7 Emergency":
     parsed["emergency"] = True
-elif selected_pill != "All":
-    cat_clean = re.sub(r"[^\w\s&]", "", selected_pill).strip()
-    for kw, sp in SPEC_KEYWORDS.items():
-        if kw.lower() in cat_clean.lower() or sp.lower() in cat_clean.lower():
-            parsed["spec"] = sp
-            break
+elif selected_pill == "Cardiology":
+    parsed["spec"] = "Cardiac"
+elif selected_pill == "Pediatrics":
+    parsed["spec"] = "Paediatric"
+elif selected_pill == "Orthopedics":
+    parsed["spec"] = "Orthopaedic"
+elif selected_pill == "Neurology":
+    parsed["spec"] = "Neurology"
+elif selected_pill == "Ophthalmology & ENT":
+    parsed["spec"] = "Eye & ENT"
+elif selected_pill == "Oncology":
+    parsed["spec"] = "Oncology"
 
-# ── Sidebar Console ───────────────────────────────────────────────────────────
+# ── Sidebar Console Controls ──────────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown("### ⚙ Radar Settings")
+    st.markdown("### Radar Controls")
     st.divider()
 
     origin_type = st.radio(
@@ -867,7 +884,7 @@ with st.sidebar:
                 <span class="ah-telemetry-label">ORIGIN TARGET</span>
                 <span class="ah-telemetry-status" style="color: var(--system-orange);">AWAITING GPS</span>
               </div>
-              <div class="ah-telemetry-meta" style="color: var(--text-secondary);">Click the geolocation button above, or switch to Search Any Place.</div>
+              <div class="ah-telemetry-meta" style="color: var(--text-secondary);">Click geolocation detection above, or switch to Search Any Place.</div>
             </div>
             """, unsafe_allow_html=True)
             st.stop()
@@ -921,8 +938,8 @@ with st.sidebar:
         k_val = st.slider("Target Facility Count (k)", 1, 30, int(k_val))
 
     st.divider()
-    st.markdown("### 🎛 Filters")
-    er_only = st.toggle("24x7 Emergency Dept Only", value=parsed.get("emergency", False))
+    st.markdown("### Medical Filters")
+    er_only = st.toggle("24/7 Emergency Department Only", value=parsed.get("emergency", False))
     min_beds = st.number_input("Minimum Bed Capacity", 0, 3000, 0, 5)
     
     specs = ["All", "General", "Multi-speciality", "Cardiac", "Neurology", "Orthopaedic", "Paediatric",
@@ -946,21 +963,25 @@ with st.spinner(f"Loading {CSV_FILE} and calibrating Ball Tree..."):
     tree, all_hospitals, build_s = load_and_build(CSV_FILE, leaf_size)
 TOTAL = len(all_hospitals)
 
-# ── Standby State ─────────────────────────────────────────────────────────────
+# ── Standby State (Vector SVG Graphics) ───────────────────────────────────────
 
 if qlat is None or qlon is None:
     st.markdown(f"""
 <div class="ah-standby">
-  <div class="ah-standby-icon">❤️</div>
+  <div class="ah-standby-icon">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+    </svg>
+  </div>
   <h2 style="margin: 0 0 10px 0; font-size: 1.6rem; letter-spacing: -0.02em;">Ready to Search Healthcare Facilities</h2>
   <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px;">
     Enter any town, locality, or landmark in the search field above, or select your location in the sidebar to scan <b>52,100 verified hospitals</b> across India with sub-millisecond geodesic precision.
   </p>
   <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
-    <span class="ah-pill">🔍 "Hospitals in Kozhikode"</span>
-    <span class="ah-pill">🔍 "Emergency hospitals near Aluva"</span>
-    <span class="ah-pill">🔍 "3 nearest cardiac hospitals in Mumbai"</span>
-    <span class="ah-pill">🔍 "Pantheerankavu"</span>
+    <span class="ah-pill">Hospitals in Kozhikode</span>
+    <span class="ah-pill">Emergency hospitals near Aluva</span>
+    <span class="ah-pill">3 nearest cardiac hospitals in Mumbai</span>
+    <span class="ah-pill">Pantheerankavu, Kerala</span>
   </div>
 </div>
 """, unsafe_allow_html=True)
@@ -1013,9 +1034,9 @@ meta = tree.meta_info(TOTAL)
 def place(h):
     return ", ".join(p for p in (h["city"].strip(), h["state"].strip()) if p)
 
-# ── Apple Health Tabs ─────────────────────────────────────────────────────────
+# ── Clean Native Tabs ─────────────────────────────────────────────────────────
 
-tab_radar, tab_engine = st.tabs(["🏥 Facility Radar & Map", "📊 Engine Diagnostics"])
+tab_radar, tab_engine = st.tabs(["Facility Radar & Map", "Engine Diagnostics"])
 
 # ── TAB 1: RADAR & MAP ────────────────────────────────────────────────────────
 
@@ -1046,11 +1067,11 @@ with tab_radar:
             <div style="font-family: -apple-system, sans-serif; font-size: 13px; min-width: 180px;">
               <b style="font-size: 14px; color: #1C1C1E;">{h['name']}</b><br>
               <span style="color: #636366;">{h['spec']}</span><br>
-              {'<span style="color: #FF453A; font-weight: 600;">🚨 24x7 ER</span><br>' if h['emergency'] else ''}
+              {'<span style="color: #FF453A; font-weight: 600;">24/7 Emergency</span><br>' if h['emergency'] else ''}
               {f'Beds: {h["beds"]}<br>' if h['beds'] else ''}
               {f'{place(h)}<br>' if place(h) else ''}
               <b style="color: #0A84FF;">{d:.2f} km (Haversine)</b><br><br>
-              <a href="https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}" target="_blank" style="background:#0A84FF; color:white; padding:4px 10px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">Directions ↗</a>
+              <a href="https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}" target="_blank" style="background:#0A84FF; color:white; padding:4px 10px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">Directions &rarr;</a>
             </div>
             """
             folium.CircleMarker(
@@ -1104,11 +1125,19 @@ with tab_radar:
 
         if not results:
             st.markdown(f"""
-            <div class="ah-card" style="text-align: center; padding: 32px 20px;">
-              <div style="font-size: 2rem; margin-bottom: 8px;">🔍</div>
+            <div class="ah-card" style="text-align: center; padding: 36px 20px;">
+              <div style="margin-bottom: 12px; color: var(--text-tertiary);">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="22" y1="12" x2="18" y2="12"></line>
+                  <line x1="6" y1="12" x2="2" y2="12"></line>
+                  <line x1="12" y1="6" x2="12" y2="2"></line>
+                  <line x1="12" y1="22" x2="12" y2="18"></line>
+                </svg>
+              </div>
               <b style="color: var(--text-primary); font-size: 1.05rem;">No Facilities Found</b>
               <div style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 6px;">
-                Try expanding your search radius or disabling filters like Emergency Dept Only.
+                Try expanding your search radius or adjusting medical filters.
               </div>
             </div>
             """, unsafe_allow_html=True)
@@ -1117,7 +1146,7 @@ with tab_radar:
                 st.caption(f"Showing top 50 of {len(results):,} facilities")
             
             for rank, (dist, h) in enumerate(results[:50], 1):
-                er_pill_html = '<span class="ah-pill er">🚨 24x7 ER</span>' if h["emergency"] else ''
+                er_pill_html = """<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>""" if h["emergency"] else ''
                 spec_pill_html = f'<span class="ah-pill specialty">{h["spec"]}</span>'
                 beds_pill_html = f'<span class="ah-pill beds">{h["beds"]} beds</span>' if h["beds"] else ''
                 loc_pill_html = f'<span class="ah-pill">{place(h)}</span>' if place(h) else ''
@@ -1145,7 +1174,11 @@ with tab_radar:
                       <span class="ah-distance-label">(Haversine)</span>
                     </div>
                     <a href="{directions_url}" target="_blank" class="ah-dir-btn">
-                      Directions ↗
+                      Directions 
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="7" y1="17" x2="17" y2="7"></line>
+                        <polyline points="7 7 17 7 17 17"></polyline>
+                      </svg>
                     </a>
                   </div>
                 </div>
@@ -1154,7 +1187,7 @@ with tab_radar:
 # ── TAB 2: ENGINE DIAGNOSTICS ─────────────────────────────────────────────────
 
 with tab_engine:
-    st.markdown("### ⚡ Spatial Query Performance")
+    st.markdown("### Spatial Query Benchmarks")
     st.caption(f"Real-time benchmark comparing custom Ball Tree traversal against an exhaustive brute-force baseline ({TOTAL:,} points).")
     
     p1, p2, p3 = st.columns(3)
@@ -1163,22 +1196,22 @@ with tab_engine:
     p3.metric("Acceleration Factor", f"{speedup:.1f}×", delta="Ball Tree Faster" if speedup >= 1 else "Direct Scan Faster")
 
     st.write("")
-    st.markdown("### 🎯 Formal Ground-Truth Validation")
+    st.markdown("### Ground-Truth Accuracy Validation")
     st.caption("Verifying 100% mathematical precision: Every candidate produced by the Ball Tree is checked against an unpruned linear scan.")
     
     v1, v2 = st.columns([1, 2])
-    status_label = "PASS ✓ — 100% Precision" if matches else "FAIL ✕ — Discrepancy"
+    status_label = "PASS — 100% Precision Match" if matches else "FAIL — Discrepancy Detected"
     status_color = "var(--system-green)" if matches else "var(--system-red)"
     v1.markdown(f"""
     <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; text-align: center;">
       <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; margin-bottom: 4px;">Validation Outcome</div>
-      <div style="font-size: 1.25rem; font-weight: 800; color: {status_color};">{status_label}</div>
+      <div style="font-size: 1.15rem; font-weight: 800; color: {status_color};">{status_label}</div>
     </div>
     """, unsafe_allow_html=True)
     v2.metric("Overlap with Ground Truth", f"{match_pct:.1f}%")
 
     st.write("")
-    st.markdown("### ⌬ Ball Tree Metric Architecture")
+    st.markdown("### Metric Ball Tree Architecture")
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Total Nodes", f"{meta['total_nodes']:,}")
     m2.metric("Leaf Nodes", f"{meta['leaf_nodes']:,}")

@@ -242,7 +242,7 @@ def parse_prompt(text):
             res["qlat"], res["qlon"] = ALL_DISTRICTS[key]
             break
             
-    # Check preposition patterns if not matched directly
+    # 2. Check preposition patterns if not matched directly
     if not res["city"]:
         patterns = [
             r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,30}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top)|\s*$)",
@@ -256,6 +256,14 @@ def parse_prompt(text):
                     if match:
                         res["city"], (res["qlat"], res["qlon"]) = match
                         break
+
+    # 3. Direct place name fallback (if user simply types a place name like "Pantheerankavu")
+    if not res["city"]:
+        clean_cand = re.sub(r"\b(hospital|hospitals|emergency|nearest|closest|top|\d+|km|within)\b", "", t).strip()
+        if len(clean_cand) >= 3:
+            match = resolve_place(clean_cand)
+            if match:
+                res["city"], (res["qlat"], res["qlon"]) = match
 
     if m := re.search(r"(\d+(?:\.\d+)?)\s*km", t):
         res["radius"] = float(m.group(1))
@@ -361,10 +369,26 @@ with st.sidebar:
     st.markdown("### Search Controls")
     st.divider()
 
-    origin_type = st.radio("Origin Selection", ["District / State", "Current Location", "Custom Coordinates"],
-                           horizontal=True)
+    origin_type = st.radio("Origin Selection", ["Search Any Place", "District / State", "Current Location", "Custom Coordinates"],
+                           horizontal=False)
 
-    if origin_type == "Custom Coordinates":
+    if origin_type == "Search Any Place":
+        default_val = parsed.get("city") or "Pantheerankavu"
+        place_input = st.text_input("Enter any place, town, or locality in India:", value=default_val,
+                                    placeholder="e.g. Pantheerankavu, Whitefield, Kakkanad, Connaught Place...")
+        if place_input.strip():
+            match = resolve_place(place_input.strip())
+            if match:
+                city, (qlat, qlon) = match
+                st.success(f"📍 Pinpointed: **{city}**\n`({qlat:.4f}, {qlon:.4f})`")
+            else:
+                st.warning(f"Could not pinpoint '{place_input}'. Try adding district/state (e.g. '{place_input}, Kerala').")
+                qlat, qlon = 11.2185, 75.8458
+                city = place_input
+        else:
+            qlat, qlon = 11.2185, 75.8458
+            city = "Pantheerankavu"
+    elif origin_type == "Custom Coordinates":
         qlat = st.number_input("Latitude", value=11.0510, format="%.4f")
         qlon = st.number_input("Longitude", value=76.0711, format="%.4f")
         city = "Custom"

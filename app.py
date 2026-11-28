@@ -466,7 +466,7 @@ with left:
                 unsafe_allow_html=True)
     st.write("")
 
-    m = folium.Map(location=[qlat, qlon], zoom_start=11, tiles="CartoDB positron")
+    m = folium.Map(location=[qlat, qlon], zoom_start=11, tiles="OpenStreetMap")
     if mode_key == "range":
         folium.Circle([qlat, qlon], radius=radius*1000, color="#2DD4BF", fill=True, fill_opacity=0.05, weight=1.5, dash_array="6").add_to(m)
 

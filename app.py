@@ -9,6 +9,7 @@ Data: © OpenStreetMap contributors, licensed ODbL 1.0.
 import math, csv, os, time, re, heapq
 import streamlit as st
 import folium
+from branca.element import Element
 from folium.plugins import MarkerCluster
 from streamlit_folium import st_folium
 from streamlit_geolocation import streamlit_geolocation
@@ -1022,6 +1023,8 @@ elif st.session_state["last_query_coords"] != (qlat, qlon):
     st.session_state["last_query_coords"] = (qlat, qlon)
     if "focused_hospital" in st.session_state:
         del st.session_state["focused_hospital"]
+    st.session_state["map_view"] = (qlat, qlon, 12)
+    st.session_state["fly_id"] = st.session_state.get("fly_id", 0) + 1
 
 # ── Core Search Execution ─────────────────────────────────────────────────────
 
@@ -1091,6 +1094,7 @@ with tab_radar:
             """, unsafe_allow_html=True)
             if f_col_btn.button("Reset View", key="reset_focus", use_container_width=True):
                 del st.session_state["focused_hospital"]
+                st.session_state["fly_id"] = st.session_state.get("fly_id", 0) + 1
                 st.rerun()
         else:
             st.markdown(f"### Healthcare Radar · {search_label}")
@@ -1107,10 +1111,27 @@ with tab_radar:
     col_map, col_results = st.columns([1.4, 1.2], gap="large")
 
     with col_map:
-        map_lat, map_lon = (focused["lat"], focused["lon"]) if focused else (qlat, qlon)
-        map_zoom = 16 if focused else 12
+        if "map_view" not in st.session_state:
+            st.session_state["map_view"] = (qlat, qlon, 12)
 
-        m = folium.Map(location=[map_lat, map_lon], zoom_start=map_zoom, tiles="OpenStreetMap")
+        prev_lat, prev_lon, prev_zoom = st.session_state["map_view"]
+
+        if focused:
+            target_lat, target_lon = focused["lat"], focused["lon"]
+            target_zoom = 16
+        else:
+            target_lat, target_lon = qlat, qlon
+            target_zoom = 12
+
+        # Check if the destination is different from current camera view
+        should_fly = (abs(target_lat - prev_lat) > 1e-4 or abs(target_lon - prev_lon) > 1e-4 or target_zoom != prev_zoom)
+
+        # Start map from previous view so Leaflet can pan/fly smoothly from it
+        init_lat = prev_lat if should_fly else target_lat
+        init_lon = prev_lon if should_fly else target_lon
+        init_zoom = prev_zoom if should_fly else target_zoom
+
+        m = folium.Map(location=[init_lat, init_lon], zoom_start=init_zoom, tiles="OpenStreetMap")
         
         if mode_key == "range":
             folium.Circle(
@@ -1186,7 +1207,27 @@ with tab_radar:
         ).add_to(m)
         folium.LayerControl().add_to(m)
 
-        map_data = st_folium(m, width="100%", height=MAP_HEIGHT, key="folium_radar")
+        if should_fly:
+            m_name = m.get_name()
+            fly_script = Element(f"""
+            <script>
+            window.addEventListener('load', function() {{
+                setTimeout(function() {{
+                    if (typeof {m_name} !== 'undefined') {{
+                        {m_name}.flyTo([{target_lat:.5f}, {target_lon:.5f}], {target_zoom}, {{
+                            duration: 1.8,
+                            easeLinearity: 0.25
+                        }});
+                    }}
+                }}, 180);
+            }});
+            </script>
+            """)
+            m.get_root().html.add_child(fly_script)
+            st.session_state["map_view"] = (target_lat, target_lon, target_zoom)
+
+        map_key = f"folium_radar_{st.session_state.get('fly_id', 0)}"
+        map_data = st_folium(m, width="100%", height=MAP_HEIGHT, key=map_key)
         if map_data and map_data.get("last_clicked"):
             c = map_data["last_clicked"]
             st.info(f"Map pin clicked: ({c['lat']:.4f}, {c['lng']:.4f})")
@@ -1242,6 +1283,7 @@ with tab_radar:
                                 "rank": rank, "dist": dist, "spec": h["spec"],
                                 "beds": h["beds"], "emergency": h["emergency"], "place": place(h)
                             }
+                            st.session_state["fly_id"] = st.session_state.get("fly_id", 0) + 1
                             st.rerun()
 
                         c_dir.link_button("Directions ↗", directions_url, use_container_width=True, type="primary")

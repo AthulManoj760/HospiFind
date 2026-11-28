@@ -197,12 +197,37 @@ def resolve_place(place_name):
     if not place_name:
         return None
     p = place_name.strip().lower()
+    
+    # 1. Exact match in database
     if p in ALL_DISTRICTS:
         return place_name.title(), ALL_DISTRICTS[p]
+        
+    # 2. Substring match
     for key, coords in ALL_DISTRICTS.items():
         if key in p or p in key:
             if len(key) >= 4:
                 return key.title(), coords
+
+    # 3. Fuzzy matching for typos (e.g. "pantheerankvu" -> "Pantheerankavu")
+    import difflib
+    close = difflib.get_close_matches(p, ALL_DISTRICTS.keys(), n=1, cutoff=0.72)
+    if close:
+        matched = close[0]
+        return matched.title(), ALL_DISTRICTS[matched]
+
+    # 4. Live OpenStreetMap Nominatim geocoding (works for any village/town across India)
+    try:
+        import urllib.request, urllib.parse, json
+        url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(place_name)}+India&format=json&limit=1"
+        req = urllib.request.Request(url, headers={"User-Agent": "HospiFind-Search/1.0 (contact: athulmanoj760@gmail.com)"})
+        with urllib.request.urlopen(req, timeout=2.0) as resp:
+            data = json.loads(resp.read().decode())
+            if data and len(data) > 0:
+                display = data[0].get("display_name", place_name.title()).split(",")[0]
+                return display, (float(data[0]["lat"]), float(data[0]["lon"]))
+    except Exception:
+        pass
+
     return None
 
 def parse_prompt(text):
@@ -212,7 +237,7 @@ def parse_prompt(text):
     
     # Check known districts/cities across India
     for key in sorted(ALL_DISTRICTS.keys(), key=len, reverse=True):
-        if len(key) >= 3 and re.search(rf"\b{re.escape(key)}\b", t):
+        if len(key) >= 4 and re.search(rf"\b{re.escape(key)}\b", t):
             res["city"] = key.title()
             res["qlat"], res["qlon"] = ALL_DISTRICTS[key]
             break
@@ -220,13 +245,13 @@ def parse_prompt(text):
     # Check preposition patterns if not matched directly
     if not res["city"]:
         patterns = [
-            r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,25}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top|$))",
-            r"([a-zA-Z]{3,20})\s+hospitals?",
+            r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,30}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top)|\s*$)",
+            r"([a-zA-Z]{3,25})\s+hospitals?",
         ]
         for pat in patterns:
             if m := re.search(pat, t):
                 cand = m.group(1).strip()
-                if cand not in ("emergency", "cardiac", "neuro", "ortho", "general", "pediatric", "paediatric"):
+                if cand not in ("emergency", "cardiac", "neuro", "ortho", "general", "pediatric", "paediatric", "nearest", "closest"):
                     match = resolve_place(cand)
                     if match:
                         res["city"], (res["qlat"], res["qlon"]) = match

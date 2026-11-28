@@ -337,6 +337,105 @@ DISTRICTS_BY_STATE = {
     }
 }
 
+# Notable towns, suburbs, and local areas across states
+LOCAL_PLACES = {
+    # Kozhikode localities & towns
+    "Pantheerankavu": (11.2185, 75.8458),
+    "Pantheeramkavu": (11.2185, 75.8458),
+    "Olavanna": (11.2125, 75.8345),
+    "Ramanattukara": (11.1739, 75.8644),
+    "Feroke": (11.1685, 75.8344),
+    "Beypore": (11.1795, 75.8045),
+    "Palazhi": (11.2400, 75.8400),
+    "Mavoor": (11.2612, 75.9234),
+    "Kunnamangalam": (11.3060, 75.8745),
+    "Koduvally": (11.3570, 75.9120),
+    "Thamarassery": (11.4175, 75.9345),
+    "Balussery": (11.4500, 75.8200),
+    "Koyilandy": (11.4367, 75.6980),
+    "Vadakara": (11.6038, 75.5906),
+    "Perambra": (11.5833, 75.7500),
+    "Nadapuram": (11.6833, 75.6500),
+    "Meenchanda": (11.2260, 75.8060),
+    "Mankavu": (11.2420, 75.8020),
+    "West Hill": (11.2890, 75.7680),
+    "Elathur": (11.3390, 75.7380),
+
+    # Malappuram localities & towns
+    "Manjeri": (11.1206, 76.1176),
+    "Tirur": (10.9108, 75.9226),
+    "Kottakkal": (10.9984, 75.9987),
+    "Perinthalmanna": (10.9760, 76.2254),
+    "Kondotty": (11.1467, 75.9620),
+    "Ponnani": (10.7719, 75.9254),
+    "Nilambur": (11.2775, 76.2267),
+    "Edappal": (10.7744, 76.0125),
+    "Tanur": (10.9744, 75.8672),
+    "Parappanangadi": (11.0500, 75.8600),
+    "Valanchery": (10.8800, 76.0700),
+    "Areekode": (11.2333, 76.0500),
+
+    # Ernakulam / Kochi localities
+    "Kakkanad": (10.0159, 76.3419),
+    "Edappally": (10.0244, 76.3080),
+    "Aluva": (10.1076, 76.3516),
+    "Kaloor": (9.9934, 76.2933),
+    "Vyttila": (9.9678, 76.3204),
+    "Palarivattom": (10.0033, 76.3075),
+    "Fort Kochi": (9.9658, 76.2421),
+    "Tripunithura": (9.9463, 76.3486),
+    "Kalamassery": (10.0544, 76.3189),
+    "Angamaly": (10.1960, 76.3860),
+    "Perumbavoor": (10.1130, 76.4740),
+    "Muvattupuzha": (9.9822, 76.5786),
+    "Kothamangalam": (10.0633, 76.6267),
+
+    # Thiruvananthapuram localities
+    "Kazhakoottam": (8.5686, 76.8731),
+    "Technopark": (8.5583, 76.8817),
+    "Kovalam": (8.4004, 76.9787),
+    "Neyyattinkara": (8.4011, 77.0864),
+    "Attingal": (8.6964, 76.8142),
+    "Varkala": (8.7379, 76.7163),
+    "Nedumangad": (8.6044, 76.9986),
+    "Pattom": (8.5250, 76.9430),
+    "Peroorkada": (8.5440, 76.9720),
+
+    # Thrissur localities
+    "Guruvayur": (10.5946, 76.0407),
+    "Chalakudy": (10.3070, 76.3330),
+    "Irinjalakuda": (10.3427, 76.2085),
+    "Kodungallur": (10.2230, 76.1960),
+    "Kunnamkulam": (10.6500, 76.0700),
+    "Wadakkanchery": (10.6600, 76.2400),
+    "Chavakkad": (10.5833, 76.0333),
+
+    # Kannur localities
+    "Thalassery": (11.7480, 75.4894),
+    "Payyanur": (12.1027, 75.2014),
+    "Taliparamba": (12.0436, 75.3586),
+    "Mattannur": (11.9281, 75.5783),
+
+    # Major Bangalore localities
+    "Whitefield": (12.9698, 77.7500),
+    "Koramangala": (12.9352, 77.6245),
+    "Indiranagar": (12.9784, 77.6408),
+    "Jayanagar": (12.9308, 77.5838),
+    "HSR Layout": (12.9121, 77.6446),
+    "Electronic City": (12.8452, 77.6602),
+    "Marathahalli": (12.9591, 77.6974),
+    "Hebbal": (13.0358, 77.5970),
+    "Yelahanka": (13.1007, 77.5963),
+
+    # Major Mumbai localities
+    "Andheri": (19.1136, 72.8697),
+    "Bandra": (19.0596, 72.8295),
+    "Borivali": (19.2307, 72.8567),
+    "Powai": (19.1176, 72.9060),
+    "Juhu": (19.0988, 72.8264),
+    "Dadar": (19.0178, 72.8478),
+}
+
 # Build flat normalized lookup table
 ALL_DISTRICTS = {}
 for state, districts in DISTRICTS_BY_STATE.items():
@@ -353,3 +452,8 @@ for state, districts in DISTRICTS_BY_STATE.items():
             ALL_DISTRICTS[main] = coords
             for sub in paren.split("/"):
                 ALL_DISTRICTS[sub.strip().lower()] = coords
+
+# Index notable towns and suburbs
+for name, coords in LOCAL_PLACES.items():
+    ALL_DISTRICTS[name] = coords
+    ALL_DISTRICTS[name.lower()] = coords

@@ -329,6 +329,16 @@ html, body, [class*="css"] {
     color: var(--text-primary);
 }
 
+/* Sticky Map Column (Stays fixed while scrolling hospital list) */
+@media (min-width: 768px) {
+    div[data-testid="column"]:first-child {
+        position: sticky !important;
+        top: 1rem !important;
+        align-self: flex-start !important;
+        z-index: 5 !important;
+    }
+}
+
 /* Sidebar Styling */
 section[data-testid="stSidebar"] {
     background-color: #121214 !important;
@@ -545,37 +555,44 @@ button[data-baseweb="tab"][aria-selected="true"] {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
 }
 
-/* Hospital Activity Tile (Apple Health Activity Style) */
-.ah-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: 18px;
-    padding: 16px 18px;
-    margin-bottom: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+/* Hospital Activity Tile Border Wrapper */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 18px !important;
+    padding: 16px 18px !important;
+    margin-bottom: 12px !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-.ah-card:hover {
-    background: var(--bg-card-hover);
-    border-color: var(--border-highlight);
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    background: var(--bg-card-hover) !important;
+    border-color: var(--border-highlight) !important;
     transform: translateY(-1px);
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35) !important;
 }
 
-.ah-card-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
+/* Secondary Capsule Buttons inside Cards */
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton button {
+    background: var(--bg-card-secondary) !important;
+    color: var(--system-blue) !important;
+    border: 1px solid rgba(10, 132, 255, 0.35) !important;
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    padding: 0 12px !important;
+    height: 32px !important;
+    min-height: unset !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.2s ease !important;
 }
 
-.ah-card-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton button:hover {
+    background: var(--system-blue-dim) !important;
+    border-color: var(--system-blue) !important;
+    box-shadow: 0 0 12px rgba(10, 132, 255, 0.25) !important;
 }
 
 .ah-rank-circle {
@@ -639,14 +656,6 @@ button[data-baseweb="tab"][aria-selected="true"] {
     border-color: rgba(100, 210, 255, 0.25);
 }
 
-.ah-card-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.04);
-}
-
 .ah-distance-group {
     display: flex;
     align-items: baseline;
@@ -655,7 +664,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
 
 .ah-distance-val {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 1.05rem;
+    font-size: 1.02rem;
     font-weight: 800;
     color: var(--system-blue);
 }
@@ -669,21 +678,24 @@ button[data-baseweb="tab"][aria-selected="true"] {
 .ah-dir-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 5px;
     background: var(--system-blue);
     color: #FFFFFF !important;
     text-decoration: none !important;
-    padding: 6px 14px;
+    padding: 0 12px;
+    height: 32px;
     border-radius: 999px;
     font-size: 0.78rem;
     font-weight: 600;
     transition: all 0.2s ease;
+    box-sizing: border-box;
+    border: 1px solid transparent;
 }
 
 .ah-dir-btn:hover {
     background: #0071E3;
     box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4);
-    transform: translateY(-1px);
 }
 
 /* Standby Onboarding Card */
@@ -711,7 +723,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
     color: white;
 }
 
-/* Buttons */
+/* Default Buttons */
 .stButton button, .stFormSubmitButton button {
     background: var(--system-blue) !important;
     color: #FFFFFF !important;
@@ -987,6 +999,15 @@ if qlat is None or qlon is None:
 """, unsafe_allow_html=True)
     st.stop()
 
+# ── Reset Focus if Origin Changes ─────────────────────────────────────────────
+
+if "last_query_coords" not in st.session_state:
+    st.session_state["last_query_coords"] = (qlat, qlon)
+elif st.session_state["last_query_coords"] != (qlat, qlon):
+    st.session_state["last_query_coords"] = (qlat, qlon)
+    if "focused_hospital" in st.session_state:
+        del st.session_state["focused_hospital"]
+
 # ── Core Search Execution ─────────────────────────────────────────────────────
 
 RUNS = 5
@@ -1040,14 +1061,34 @@ tab_radar, tab_engine = st.tabs(["Facility Radar & Map", "Engine Diagnostics"])
 
 # ── TAB 1: RADAR & MAP ────────────────────────────────────────────────────────
 
+focused = st.session_state.get("focused_hospital")
+
 with tab_radar:
     col_map, col_results = st.columns([1.5, 1.2], gap="large")
 
     with col_map:
         st.markdown(f"### Interactive Map Radar")
-        st.caption(f"Showing facilities relative to origin: **{city}** ({qlat:.4f}, {qlon:.4f})")
+        
+        # Focus Status / Reset Banner
+        if focused:
+            f_col1, f_col2 = st.columns([3.2, 1.2])
+            f_col1.markdown(f"""
+            <div style="background: var(--system-blue-dim); border: 1px solid rgba(10, 132, 255, 0.35); border-radius: 12px; padding: 7px 14px; font-size: 0.82rem; color: var(--system-blue); font-weight: 600; display: flex; align-items: center; gap: 6px;">
+              <span>📍</span> Focused #{focused['rank']:02d}: {focused['name']} ({focused['dist']:.2f} km)
+            </div>
+            """, unsafe_allow_html=True)
+            if f_col2.button("Reset View", key="reset_focus", use_container_width=True):
+                del st.session_state["focused_hospital"]
+                st.rerun()
+            
+            map_lat, map_lon = focused["lat"], focused["lon"]
+            map_zoom = 16
+        else:
+            st.caption(f"Showing facilities relative to origin: **{city}** ({qlat:.4f}, {qlon:.4f})")
+            map_lat, map_lon = qlat, qlon
+            map_zoom = 12
 
-        m = folium.Map(location=[qlat, qlon], zoom_start=12, tiles="OpenStreetMap")
+        m = folium.Map(location=[map_lat, map_lon], zoom_start=map_zoom, tiles="OpenStreetMap")
         
         if mode_key == "range":
             folium.Circle(
@@ -1063,6 +1104,7 @@ with tab_radar:
         # Primary Result Markers
         found_cl = MarkerCluster(name="Matching Hospitals").add_to(m)
         for d, h in results[:map_limit]:
+            is_focused = focused and (h["name"] == focused["name"])
             popup_html = f"""
             <div style="font-family: -apple-system, sans-serif; font-size: 13px; min-width: 180px;">
               <b style="font-size: 14px; color: #1C1C1E;">{h['name']}</b><br>
@@ -1074,15 +1116,31 @@ with tab_radar:
               <a href="https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}" target="_blank" style="background:#0A84FF; color:white; padding:4px 10px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">Directions &rarr;</a>
             </div>
             """
-            folium.CircleMarker(
-                [h["lat"], h["lon"]],
-                radius=8,
-                color="#FF9F0A",
-                fill=True,
-                fill_opacity=0.9,
-                tooltip=h["name"],
-                popup=folium.Popup(popup_html, max_width=250)
-            ).add_to(found_cl)
+            if is_focused:
+                folium.Marker(
+                    [h["lat"], h["lon"]],
+                    tooltip=f"Selected: {h['name']}",
+                    popup=folium.Popup(popup_html, max_width=250, show=True),
+                    icon=folium.Icon(color="blue", icon="plus", prefix="fa")
+                ).add_to(m)
+                folium.Circle(
+                    [h["lat"], h["lon"]],
+                    radius=160,
+                    color="#0A84FF",
+                    fill=True,
+                    fill_opacity=0.25,
+                    weight=2
+                ).add_to(m)
+            else:
+                folium.CircleMarker(
+                    [h["lat"], h["lon"]],
+                    radius=8,
+                    color="#FF9F0A",
+                    fill=True,
+                    fill_opacity=0.9,
+                    tooltip=h["name"],
+                    popup=folium.Popup(popup_html, max_width=250)
+                ).add_to(found_cl)
 
         # Background nearby facilities
         other_cl = MarkerCluster(name="Other Nearby Facilities").add_to(m)
@@ -1106,7 +1164,7 @@ with tab_radar:
         ).add_to(m)
         folium.LayerControl().add_to(m)
 
-        map_data = st_folium(m, width="100%", height=560, key="folium_radar")
+        map_data = st_folium(m, width="100%", height=580, key="folium_radar")
         if map_data and map_data.get("last_clicked"):
             c = map_data["last_clicked"]
             st.info(f"Map pin clicked: ({c['lat']:.4f}, {c['lng']:.4f})")
@@ -1143,46 +1201,53 @@ with tab_radar:
             """, unsafe_allow_html=True)
         else:
             if len(results) > 50:
-                st.caption(f"Showing top 50 of {len(results):,} facilities")
+                st.caption(f"Showing top 50 of {len(results):,} facilities (scroll to explore)")
             
-            for rank, (dist, h) in enumerate(results[:50], 1):
-                er_pill_html = """<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>""" if h["emergency"] else ''
-                spec_pill_html = f'<span class="ah-pill specialty">{h["spec"]}</span>'
-                beds_pill_html = f'<span class="ah-pill beds">{h["beds"]} beds</span>' if h["beds"] else ''
-                loc_pill_html = f'<span class="ah-pill">{place(h)}</span>' if place(h) else ''
-                directions_url = f"https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}"
+            with st.container(height=580):
+                for rank, (dist, h) in enumerate(results[:50], 1):
+                    with st.container(border=True):
+                        er_pill_html = """<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>""" if h["emergency"] else ''
+                        spec_pill_html = f'<span class="ah-pill specialty">{h["spec"]}</span>'
+                        beds_pill_html = f'<span class="ah-pill beds">{h["beds"]} beds</span>' if h["beds"] else ''
+                        loc_pill_html = f'<span class="ah-pill">{place(h)}</span>' if place(h) else ''
+                        directions_url = f"https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}"
 
-                st.markdown(f"""
-                <div class="ah-card">
-                  <div class="ah-card-top">
-                    <div class="ah-card-header">
-                      <div class="ah-rank-circle">{rank:02d}</div>
-                      <div>
-                        <div class="ah-hospital-name">{h['name']}</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="ah-card-pills">
-                    {spec_pill_html}
-                    {er_pill_html}
-                    {beds_pill_html}
-                    {loc_pill_html}
-                  </div>
-                  <div class="ah-card-bottom">
-                    <div class="ah-distance-group">
-                      <span class="ah-distance-val">{dist:.2f} km</span>
-                      <span class="ah-distance-label">(Haversine)</span>
-                    </div>
-                    <a href="{directions_url}" target="_blank" class="ah-dir-btn">
-                      Directions 
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="7" y1="17" x2="17" y2="7"></line>
-                        <polyline points="7 7 17 7 17 17"></polyline>
-                      </svg>
-                    </a>
-                  </div>
-                </div>
-                """, unsafe_allow_html=True)
+                        st.markdown(f"""
+                        <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:8px;">
+                          <div class="ah-rank-circle">{rank:02d}</div>
+                          <div>
+                            <div class="ah-hospital-name">{h['name']}</div>
+                          </div>
+                        </div>
+                        <div class="ah-card-pills" style="margin-bottom:12px;">
+                          {spec_pill_html}
+                          {er_pill_html}
+                          {beds_pill_html}
+                          {loc_pill_html}
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                        c_dist, c_view, c_dir = st.columns([1.6, 1.2, 1.2])
+                        c_dist.markdown(f"""
+                        <div class="ah-distance-group" style="padding-top:4px;">
+                          <span class="ah-distance-val">{dist:.2f} km</span>
+                          <span class="ah-distance-label">(Haversine)</span>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                        if c_view.button("View on Map", key=f"focus_{rank}_{h['lat']}_{h['lon']}", use_container_width=True):
+                            st.session_state["focused_hospital"] = {
+                                "name": h["name"], "lat": h["lat"], "lon": h["lon"],
+                                "rank": rank, "dist": dist, "spec": h["spec"],
+                                "beds": h["beds"], "emergency": h["emergency"], "place": place(h)
+                            }
+                            st.rerun()
+
+                        c_dir.markdown(f"""
+                        <a href="{directions_url}" target="_blank" class="ah-dir-btn" style="width:100%;">
+                          Directions &rarr;
+                        </a>
+                        """, unsafe_allow_html=True)
 
 # ── TAB 2: ENGINE DIAGNOSTICS ─────────────────────────────────────────────────
 

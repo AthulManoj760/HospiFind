@@ -593,28 +593,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* Secondary Capsule Buttons inside Cards */
-div[data-testid="stVerticalBlockBorderWrapper"] .stButton button {
-    background: var(--bg-card-secondary) !important;
-    color: var(--system-blue) !important;
-    border: 1px solid rgba(10, 132, 255, 0.35) !important;
-    border-radius: 999px !important;
-    font-size: 0.78rem !important;
-    font-weight: 600 !important;
-    padding: 0 12px !important;
-    height: 32px !important;
-    min-height: unset !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    transition: all 0.2s ease !important;
-}
 
-div[data-testid="stVerticalBlockBorderWrapper"] .stButton button:hover {
-    background: var(--system-blue-dim) !important;
-    border-color: var(--system-blue) !important;
-    box-shadow: 0 0 12px rgba(10, 132, 255, 0.25) !important;
-}
 
 .ah-rank-circle {
     width: 32px;
@@ -696,29 +675,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] .stButton button:hover {
     font-weight: 500;
 }
 
-.ah-dir-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    background: var(--system-blue);
-    color: #FFFFFF !important;
-    text-decoration: none !important;
-    padding: 0 12px;
-    height: 32px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    transition: all 0.2s ease;
-    box-sizing: border-box;
-    border: 1px solid transparent;
-}
-
-.ah-dir-btn:hover {
-    background: #0071E3;
-    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4);
-}
-
 /* Standby Onboarding Card */
 .ah-standby {
     background: var(--bg-card);
@@ -744,24 +700,71 @@ div[data-testid="stVerticalBlockBorderWrapper"] .stButton button:hover {
     color: white;
 }
 
-/* Default Buttons */
-.stButton button, .stFormSubmitButton button {
+/* Default Buttons (e.g. Reset View, Search) */
+.stButton > button, .stFormSubmitButton > button {
     background: var(--system-blue) !important;
     color: #FFFFFF !important;
     border: none !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     font-weight: 600 !important;
-    padding: 10px 18px !important;
+    padding: 8px 16px !important;
+    transition: all 0.2s ease !important;
 }
 
-.stButton button:hover, .stFormSubmitButton button:hover {
+.stButton > button:hover, .stFormSubmitButton > button:hover {
     background: #0071E3 !important;
+    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4) !important;
 }
 
 div[data-testid="stExpander"] {
     background: var(--bg-card) !important;
     border: 1px solid var(--border-subtle) !important;
     border-radius: 16px !important;
+}
+
+/* ── Unified Hospital Card Action Buttons (View on Map & Directions) ── */
+/* Exactly Matched Height (34px), Shape (10px Squircle), Font, and Colors */
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton,
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button,
+div[data-testid="stVerticalBlockBorderWrapper"] a.ah-dir-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    line-height: 34px !important;
+    border-radius: 10px !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    padding: 0 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    background: var(--system-blue) !important;
+    color: #FFFFFF !important;
+    text-decoration: none !important;
+    border: none !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 0 !important;
+    transition: all 0.15s ease !important;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button p {
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    color: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button:hover,
+div[data-testid="stVerticalBlockBorderWrapper"] a.ah-dir-btn:hover {
+    background: #0071E3 !important;
+    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px);
 }
 </style>
 """, unsafe_allow_html=True)
@@ -1241,9 +1244,9 @@ with tab_radar:
                         </div>
                         """, unsafe_allow_html=True)
 
-                        c_dist, c_view, c_dir = st.columns([1.6, 1.2, 1.2])
+                        c_dist, c_view, c_dir = st.columns([1.5, 1.25, 1.25], gap="small")
                         c_dist.markdown(f"""
-                        <div class="ah-distance-group" style="padding-top:4px;">
+                        <div class="ah-distance-group" style="padding-top:7px;">
                           <span class="ah-distance-val">{dist:.2f} km</span>
                           <span class="ah-distance-label">(Haversine)</span>
                         </div>
@@ -1258,7 +1261,7 @@ with tab_radar:
                             st.rerun()
 
                         c_dir.markdown(f"""
-                        <a href="{directions_url}" target="_blank" class="ah-dir-btn" style="width:100%;">
+                        <a href="{directions_url}" target="_blank" class="ah-dir-btn">
                           Directions &rarr;
                         </a>
                         """, unsafe_allow_html=True)

@@ -629,7 +629,7 @@ with left:
                 f"<b>{h['name']}</b><br>{h['spec']}"
                 f"{('<br>Beds: ' + str(h['beds'])) if h['beds'] else ''}<br>"
                 f"{'🚨 ER' if h['emergency'] else 'No ER listed'}"
-                f"{('<br>' + place(h)) if place(h) else ''}<br>{d:.2f} km", max_width=230)
+                f"{('<br>' + place(h)) if place(h) else ''}<br>{d:.2f} km (Haversine)", max_width=230)
         ).add_to(found_cl)
 
     other_cl = MarkerCluster(name="Other nearby hospitals").add_to(m)
@@ -637,7 +637,7 @@ with left:
         if h["name"] not in found_names:
             folium.CircleMarker([h["lat"], h["lon"]], radius=5, color="#2DD4BF", fill=True, fill_opacity=0.45,                    tooltip=h["name"], popup=folium.Popup(
                         f"<b>{h['name']}</b><br>{h['spec']}"
-                        f"{('<br>' + place(h)) if place(h) else ''}<br>{d:.2f} km", max_width=230)
+                        f"{('<br>' + place(h)) if place(h) else ''}<br>{d:.2f} km (Haversine)", max_width=230)
             ).add_to(other_cl)
 
     folium.Marker([qlat, qlon], popup="Your location", icon=folium.Icon(color="red", icon="user", prefix="glyphicon")).add_to(m)
@@ -650,6 +650,7 @@ with left:
 with right:
     st.markdown('<div class="tg-eyebrow">≡ RESULTS</div>', unsafe_allow_html=True)
     st.markdown(f"### {search_label}")
+    st.caption("Straight-line radial distance calculated via Haversine metric (Earth R = 6,371 km).")
     c1, c2, c3 = st.columns(3)
     c1.metric("Found", f"{len(results):,}")
     c2.metric("Total DB", f"{TOTAL:,}")
@@ -672,5 +673,5 @@ with right:
                         pills += f'&nbsp;{pill(str(h["beds"]) + " beds")}'
                     if place(h):
                         pills += f'&nbsp;{pill(place(h))}'
-                    line = f'{pills}&nbsp;&nbsp;<span class="tg-dist">{dist:.2f} km</span>'
+                    line = f'{pills}&nbsp;&nbsp;<span class="tg-dist">{dist:.2f} km <span style="font-size:0.68rem; color:var(--low); font-weight:normal;">(Haversine)</span></span>'
                     st.markdown(line, unsafe_allow_html=True)

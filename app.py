@@ -619,23 +619,35 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
 }
 
 .ah-card-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+    margin-bottom: 12px !important;
+}
+
+.ah-card-pills p {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 6px !important;
 }
 
 .ah-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--bg-card-secondary);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-subtle);
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    background: var(--bg-card-secondary) !important;
+    color: var(--text-secondary) !important;
+    border: 1px solid var(--border-subtle) !important;
+    line-height: 1.25 !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
 }
 
 .ah-pill.er {
@@ -700,58 +712,35 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
     color: white;
 }
 
-/* Default Buttons (e.g. Reset View, Search) */
-.stButton > button, .stFormSubmitButton > button {
+/* ── Unified Action Buttons: View on Map & Directions Link ── */
+/* Preserves the original Streamlit rounded squircle design for both */
+.stButton > button,
+.stFormSubmitButton > button,
+.stLinkButton > a,
+div[data-testid="stLinkButton"] > a {
     background: var(--system-blue) !important;
     color: #FFFFFF !important;
     border: none !important;
-    border-radius: 10px !important;
+    border-radius: 12px !important;
     font-weight: 600 !important;
-    padding: 8px 16px !important;
-    transition: all 0.2s ease !important;
-}
-
-.stButton > button:hover, .stFormSubmitButton > button:hover {
-    background: #0071E3 !important;
-    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4) !important;
-}
-
-div[data-testid="stExpander"] {
-    background: var(--bg-card) !important;
-    border: 1px solid var(--border-subtle) !important;
-    border-radius: 16px !important;
-}
-
-/* ── Unified Hospital Card Action Buttons (View on Map & Directions) ── */
-/* Exactly Matched Height (34px), Shape (10px Squircle), Font, and Colors */
-div[data-testid="stVerticalBlockBorderWrapper"] .stButton,
-div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button,
-div[data-testid="stVerticalBlockBorderWrapper"] a.ah-dir-btn {
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-    line-height: 34px !important;
-    border-radius: 10px !important;
-    font-size: 0.78rem !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.01em !important;
-    padding: 0 10px !important;
+    font-size: 0.82rem !important;
+    padding: 8px 14px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    line-height: 22px !important;
+    text-decoration: none !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     text-align: center !important;
-    background: var(--system-blue) !important;
-    color: #FFFFFF !important;
-    text-decoration: none !important;
-    border: none !important;
     box-sizing: border-box !important;
     width: 100% !important;
-    margin: 0 !important;
-    transition: all 0.15s ease !important;
+    transition: all 0.2s ease !important;
 }
 
-div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button p {
-    font-size: 0.78rem !important;
+.stButton > button p,
+.stLinkButton > a p {
+    font-size: 0.82rem !important;
     font-weight: 600 !important;
     color: #FFFFFF !important;
     margin: 0 !important;
@@ -759,11 +748,13 @@ div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button p {
     line-height: 1 !important;
 }
 
-div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button:hover,
-div[data-testid="stVerticalBlockBorderWrapper"] a.ah-dir-btn:hover {
+.stButton > button:hover,
+.stFormSubmitButton > button:hover,
+.stLinkButton > a:hover,
+div[data-testid="stLinkButton"] > a:hover {
     background: #0071E3 !important;
-    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.4) !important;
     color: #FFFFFF !important;
+    box-shadow: 0 3px 12px rgba(10, 132, 255, 0.4) !important;
     transform: translateY(-1px);
 }
 </style>
@@ -1223,28 +1214,21 @@ with tab_radar:
             with st.container(height=MAP_HEIGHT):
                 for rank, (dist, h) in enumerate(results[:50], 1):
                     with st.container(border=True):
-                        er_pill_html = """<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>""" if h["emergency"] else ''
-                        spec_pill_html = f'<span class="ah-pill specialty">{h["spec"]}</span>'
-                        beds_pill_html = f'<span class="ah-pill beds">{h["beds"]} beds</span>' if h["beds"] else ''
-                        loc_pill_html = f'<span class="ah-pill">{place(h)}</span>' if place(h) else ''
+                        pills = [f'<span class="ah-pill specialty">{h["spec"]}</span>']
+                        if h["emergency"]:
+                            pills.append('<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>')
+                        if h["beds"]:
+                            pills.append(f'<span class="ah-pill beds">{h["beds"]} beds</span>')
+                        loc_str = place(h)
+                        if loc_str:
+                            pills.append(f'<span class="ah-pill">{loc_str}</span>')
+                        all_pills_html = "".join(pills)
+
                         directions_url = f"https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}"
 
-                        st.markdown(f"""
-                        <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:8px;">
-                          <div class="ah-rank-circle">{rank:02d}</div>
-                          <div>
-                            <div class="ah-hospital-name">{h['name']}</div>
-                          </div>
-                        </div>
-                        <div class="ah-card-pills" style="margin-bottom:12px;">
-                          {spec_pill_html}
-                          {er_pill_html}
-                          {beds_pill_html}
-                          {loc_pill_html}
-                        </div>
-                        """, unsafe_allow_html=True)
+                        st.markdown(f'<div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:8px;"><div class="ah-rank-circle">{rank:02d}</div><div><div class="ah-hospital-name">{h["name"]}</div></div></div><div class="ah-card-pills">{all_pills_html}</div>', unsafe_allow_html=True)
 
-                        c_dist, c_view, c_dir = st.columns([1.5, 1.25, 1.25], gap="small")
+                        c_dist, c_view, c_dir = st.columns([1.4, 1.3, 1.3], gap="small")
                         c_dist.markdown(f"""
                         <div class="ah-distance-group" style="padding-top:7px;">
                           <span class="ah-distance-val">{dist:.2f} km</span>
@@ -1252,7 +1236,7 @@ with tab_radar:
                         </div>
                         """, unsafe_allow_html=True)
 
-                        if c_view.button("View on Map", key=f"focus_{rank}_{h['lat']}_{h['lon']}", use_container_width=True):
+                        if c_view.button("View on Map", key=f"focus_{rank}_{h['lat']}_{h['lon']}", use_container_width=True, type="primary"):
                             st.session_state["focused_hospital"] = {
                                 "name": h["name"], "lat": h["lat"], "lon": h["lon"],
                                 "rank": rank, "dist": dist, "spec": h["spec"],
@@ -1260,11 +1244,7 @@ with tab_radar:
                             }
                             st.rerun()
 
-                        c_dir.markdown(f"""
-                        <a href="{directions_url}" target="_blank" class="ah-dir-btn">
-                          Directions &rarr;
-                        </a>
-                        """, unsafe_allow_html=True)
+                        c_dir.link_button("Directions ↗", directions_url, use_container_width=True, type="primary")
 
 # ── TAB 2: ENGINE DIAGNOSTICS ─────────────────────────────────────────────────
 

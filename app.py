@@ -403,22 +403,21 @@ with st.sidebar:
                            horizontal=False)
 
     if origin_type == "Search Any Place":
-        default_val = parsed.get("city") or "Pantheerankavu"
+        default_val = parsed.get("city") or ""
         place_input = st.text_input("Enter any place, town, or locality in India:", value=default_val,
-                                    placeholder="e.g. Pantheerankavu, Whitefield, Kakkanad, Connaught Place...")
+                                    placeholder="e.g. Kozhikode, Mumbai, Kakkanad, Connaught Place...")
         if place_input.strip():
             match = resolve_place(place_input.strip())
             if match:
                 city, (qlat, qlon) = match
                 render_telemetry_badge(city, qlat, qlon, "LOCKED")
             else:
-                render_telemetry_warning(f"Could not pinpoint '{place_input}'. Try adding district (e.g. '{place_input}, Kozhikode').")
-                qlat, qlon = 11.2185, 75.8458
+                render_telemetry_warning(f"Could not pinpoint '{place_input}'. Try adding district name.")
+                qlat, qlon = None, None
                 city = place_input
         else:
-            qlat, qlon = 11.2185, 75.8458
-            city = "Pantheerankavu"
-            render_telemetry_badge(city, qlat, qlon, "LOCKED")
+            qlat, qlon = None, None
+            city = None
     elif origin_type == "Custom Coordinates":
         qlat = st.number_input("Latitude", value=11.0510, format="%.4f")
         qlon = st.number_input("Longitude", value=76.0711, format="%.4f")
@@ -492,6 +491,27 @@ if parsed.get("qlat") and origin_type not in ("Current Location", "Custom Coordi
 with st.spinner(f"Loading {CSV_FILE} and building Ball Tree..."):
     tree, all_hospitals, build_s = load_and_build(CSV_FILE, leaf_size)
 TOTAL = len(all_hospitals)
+
+if qlat is None or qlon is None:
+    st.markdown(f'<div class="tg-pass" style="background:var(--panel2); border-color:var(--line);">● ENGINE READY &nbsp;·&nbsp; {TOTAL:,} REAL HEALTHCARE FACILITIES INDEXED</div>', unsafe_allow_html=True)
+    st.write("")
+    st.markdown("""
+<div style="background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:36px 28px; text-align:center; margin-top:16px;">
+  <div style="font-size:2.4rem; margin-bottom:10px;">🩺</div>
+  <div style="font-family:'Space Grotesk',sans-serif; font-size:1.35rem; font-weight:700; color:var(--hi);">Ready to Search</div>
+  <div style="font-family:'IBM Plex Sans',sans-serif; font-size:0.92rem; color:var(--mid); margin:8px auto 18px; max-width:540px;">
+    Enter a town, locality, or district in the <b>search bar above</b> or in the <b>sidebar</b> to locate nearby hospitals with straight-line distance telemetry.
+  </div>
+  <div style="display:inline-flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+    <span class="tg-pill">🔍 "Hospitals in Kozhikode"</span>
+    <span class="tg-pill">🔍 "Emergency hospitals near Aluva"</span>
+    <span class="tg-pill">🔍 "3 nearest cardiac hospitals in Mumbai"</span>
+    <span class="tg-pill">🔍 "Kakkanad"</span>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+    st.stop()
+
 st.markdown(f'<div class="tg-pass">● ENGINE READY &nbsp;·&nbsp; {TOTAL:,} RECORDS &nbsp;·&nbsp; BUILT IN {build_s:.2f}s</div>', unsafe_allow_html=True)
 st.caption(f"📍 Searching from: {city} · ({qlat:.4f}, {qlon:.4f})")
 st.caption(DATA_SOURCE)

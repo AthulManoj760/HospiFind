@@ -758,6 +758,164 @@ div[data-testid="stLinkButton"] > a:hover {
     box-shadow: 0 3px 12px rgba(10, 132, 255, 0.4) !important;
     transform: translateY(-1px);
 }
+
+/* ── Mobile Phone Responsive Optimization ── */
+@media (max-width: 768px) {
+    /* Compact container padding on mobile screens */
+    .block-container {
+        padding: 1rem 0.75rem 2rem !important;
+        max-width: 100% !important;
+    }
+
+    /* Masthead: stack brand and status chips cleanly */
+    .ah-mast {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        padding: 10px 0 16px 0 !important;
+        margin-bottom: 14px !important;
+    }
+
+    .ah-brand-group {
+        gap: 12px !important;
+    }
+
+    .ah-icon-badge {
+        width: 42px !important;
+        height: 42px !important;
+        border-radius: 12px !important;
+    }
+
+    .ah-icon-badge svg {
+        width: 22px !important;
+        height: 22px !important;
+    }
+
+    .ah-title {
+        font-size: 1.45rem !important;
+        line-height: 1.2 !important;
+    }
+
+    .ah-subtitle {
+        font-size: 0.76rem !important;
+    }
+
+    .ah-stats-chips {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        width: 100% !important;
+    }
+
+    .ah-stat-chip {
+        font-size: 0.70rem !important;
+        padding: 4px 10px !important;
+    }
+
+    /* Search input iOS zoom prevention (16px text) */
+    div[data-testid="stTextInput"] input {
+        font-size: 16px !important;
+        padding: 12px 14px !important;
+        border-radius: 12px !important;
+    }
+
+    /* Specialty pills horizontal touch scroll */
+    div[data-testid="stPills"] {
+        overflow-x: auto !important;
+        flex-wrap: nowrap !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding-bottom: 6px !important;
+        scrollbar-width: none;
+    }
+    div[data-testid="stPills"]::-webkit-scrollbar {
+        display: none;
+    }
+    div[data-testid="stPills"] > div {
+        flex-shrink: 0 !important;
+    }
+
+    /* Top metrics row on mobile: compact horizontal glance bar */
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) > div[data-testid="column"] {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+    }
+    div[data-testid="stMetric"] {
+        padding: 10px 8px !important;
+        border-radius: 12px !important;
+        text-align: center !important;
+    }
+    div[data-testid="stMetric"] label {
+        font-size: 0.62rem !important;
+        letter-spacing: 0.02em !important;
+    }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.25rem !important;
+    }
+
+    /* Map height on mobile screens */
+    iframe[title="streamlit_folium.st_folium"] {
+        height: 360px !important;
+        max-height: 48vh !important;
+    }
+
+    /* Results scroll container on mobile */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(> div[style*="overflow"]) > div[style*="overflow"] {
+        max-height: 480px !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    /* Hospital card action row: distance on line 1, buttons side-by-side on line 2 */
+    div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stHorizontalBlock"]:not(:has(div[data-testid="stMetric"])) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 8px !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stHorizontalBlock"]:not(:has(div[data-testid="stMetric"])) > div[data-testid="column"]:first-child {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+        margin-bottom: 2px !important;
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stHorizontalBlock"]:not(:has(div[data-testid="stMetric"])) > div[data-testid="column"]:not(:first-child) {
+        width: calc(50% - 4px) !important;
+        flex: 1 1 calc(50% - 4px) !important;
+        min-width: 0 !important;
+    }
+
+    /* Tabs on mobile */
+    button[data-baseweb="tab"] {
+        padding: 8px 12px !important;
+        font-size: 0.82rem !important;
+    }
+
+    /* Standby onboarding card on mobile */
+    .ah-standby {
+        padding: 28px 16px !important;
+        border-radius: 18px !important;
+        margin: 16px 0 !important;
+    }
+    .ah-standby h2 {
+        font-size: 1.25rem !important;
+    }
+    .ah-standby p {
+        font-size: 0.86rem !important;
+    }
+
+    /* Diagnostic table horizontal scroll */
+    table {
+        display: block !important;
+        overflow-x: auto !important;
+        white-space: nowrap !important;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1083,26 +1241,25 @@ focused = st.session_state.get("focused_hospital")
 
 with tab_radar:
     # ── Top Summary Header Row (Aligned across full width) ──
-    h_c1, h_c2, h_c3, h_c4 = st.columns([1.6, 0.8, 0.8, 0.8])
-    with h_c1:
-        if focused:
-            f_col_info, f_col_btn = st.columns([2.5, 1.2])
-            f_col_info.markdown(f"""
-            <div style="background:var(--system-blue-dim); border:1px solid rgba(10,132,255,0.35); border-radius:12px; padding:7px 12px; font-size:0.82rem; color:var(--system-blue); font-weight:700;">
-              📍 Target #{focused['rank']:02d}: {focused['name']} ({focused['dist']:.2f} km)
-            </div>
-            """, unsafe_allow_html=True)
-            if f_col_btn.button("Reset View", key="reset_focus", use_container_width=True):
-                del st.session_state["focused_hospital"]
-                st.session_state["fly_id"] = st.session_state.get("fly_id", 0) + 1
-                st.rerun()
-        else:
-            st.markdown(f"### Healthcare Radar · {search_label}")
-            st.caption(f"Origin: **{city}** ({qlat:.4f}, {qlon:.4f}) · Straight-line geodesic distance (Haversine)")
+    if focused:
+        f_col_info, f_col_btn = st.columns([3.2, 0.8])
+        f_col_info.markdown(f"""
+        <div style="background:var(--system-blue-dim); border:1px solid rgba(10,132,255,0.35); border-radius:12px; padding:7px 12px; font-size:0.82rem; color:var(--system-blue); font-weight:700;">
+          📍 Target #{focused['rank']:02d}: {focused['name']} ({focused['dist']:.2f} km)
+        </div>
+        """, unsafe_allow_html=True)
+        if f_col_btn.button("Reset View", key="reset_focus", use_container_width=True):
+            del st.session_state["focused_hospital"]
+            st.session_state["fly_id"] = st.session_state.get("fly_id", 0) + 1
+            st.rerun()
+    else:
+        st.markdown(f"### Healthcare Radar · {search_label}")
+        st.caption(f"Origin: **{city}** ({qlat:.4f}, {qlon:.4f}) · Straight-line geodesic distance (Haversine)")
 
-    h_c2.metric("Matching", f"{len(results):,}")
-    h_c3.metric("Total DB", f"{TOTAL:,}")
-    h_c4.metric("Engine Time", f"{bt_us:.0f} µs")
+    h_c1, h_c2, h_c3 = st.columns(3)
+    h_c1.metric("Matching", f"{len(results):,}")
+    h_c2.metric("Total DB", f"{TOTAL:,}")
+    h_c3.metric("Engine Time", f"{bt_us:.0f} µs")
 
     st.write("")
 

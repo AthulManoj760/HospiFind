@@ -714,41 +714,48 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
 .ah-pill {
     display: inline-flex !important;
     align-items: center !important;
+    justify-content: center !important;
     gap: 5px !important;
     font-size: 0.72rem !important;
     font-weight: 600 !important;
-    padding: 3px 10px !important;
+    padding: 0 10px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+    box-sizing: border-box !important;
     border-radius: 999px !important;
     background: var(--bg-card-secondary) !important;
     color: var(--text-secondary) !important;
     border: 1px solid var(--border-subtle) !important;
-    line-height: 1.25 !important;
+    line-height: 22px !important;
     vertical-align: middle !important;
     white-space: nowrap !important;
 }
 
 .ah-pill.er {
-    background: var(--system-red-dim);
-    color: var(--system-red);
-    border-color: rgba(255, 69, 58, 0.3);
+    background: var(--system-red-dim) !important;
+    color: var(--system-red) !important;
+    border-color: rgba(255, 69, 58, 0.3) !important;
 }
 
 .ah-pill.specialty {
-    background: var(--system-orange-dim);
-    color: var(--system-orange);
-    border-color: rgba(255, 159, 10, 0.25);
+    background: var(--system-orange-dim) !important;
+    color: var(--system-orange) !important;
+    border-color: rgba(255, 159, 10, 0.25) !important;
 }
 
 .ah-pill.beds {
-    background: var(--system-teal-dim);
-    color: var(--system-teal);
-    border-color: rgba(100, 210, 255, 0.25);
+    background: var(--system-teal-dim) !important;
+    color: var(--system-teal) !important;
+    border-color: rgba(100, 210, 255, 0.25) !important;
 }
 
 .ah-distance-group {
-    display: flex;
-    align-items: baseline;
-    gap: 5px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
 }
 
 .ah-distance-val {
@@ -756,12 +763,14 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
     font-size: 1.02rem;
     font-weight: 800;
     color: var(--system-blue);
+    line-height: 1;
 }
 
 .ah-distance-label {
     font-size: 0.68rem;
     color: var(--text-tertiary);
     font-weight: 500;
+    line-height: 1;
 }
 
 /* Standby Onboarding Card */
@@ -791,6 +800,16 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
 
 /* ── Unified Action Buttons: View on Map & Directions Link ── */
 /* Preserves the original Streamlit rounded squircle design for both */
+div[data-testid="stButton"],
+div[data-testid="stLinkButton"] {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
 .stButton > button,
 .stFormSubmitButton > button,
 .stLinkButton > a,
@@ -804,6 +823,7 @@ div[data-testid="stLinkButton"] > a {
     padding: 8px 14px !important;
     height: 38px !important;
     min-height: 38px !important;
+    max-height: 38px !important;
     line-height: 22px !important;
     text-decoration: none !important;
     display: inline-flex !important;
@@ -1715,6 +1735,8 @@ with tab_radar:
         else:
             with st.container(height=MAP_HEIGHT):
                 spec_icons = {
+                    "General": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M12 6v12M6 12h12"/></svg>',
+                    "Multi-speciality": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M12 6v12M6 12h12"/></svg>',
                     "Cardiac": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
                     "Neurology": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M12 2a5 5 0 0 1 5 5v1a4 4 0 0 1 3 3.9V13a5 5 0 0 1-5 5h-1a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2h-1a5 5 0 0 1-5-5v-1.1A4 4 0 0 1 7 8V7a5 5 0 0 1 5-5z"/></svg>',
                     "Orthopaedic": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a3 3 0 0 0 0-6h-1"/></svg>',
@@ -1742,7 +1764,7 @@ with tab_radar:
 
                         c_dist, c_view, c_dir = st.columns([1.4, 1.3, 1.3], gap="small")
                         c_dist.markdown(f"""
-                        <div class="ah-distance-group" style="padding-top:7px;">
+                        <div class="ah-distance-group">
                           <span class="ah-distance-val">{dist:.2f} km</span>
                           <span class="ah-distance-label">(Haversine)</span>
                         </div>

@@ -1058,7 +1058,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
 }
 
 /* ── Unified Action Buttons: View on Map & Directions Link in Hospital Cards ── */
-/* Preserves the original Streamlit rounded squircle design for both */
+/* Elegant Apple Health Red buttons with tactile elevation & luminous glow (no blue color flip on hover) */
 div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stButton"],
 div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] {
     margin: 0 !important;
@@ -1072,10 +1072,12 @@ div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] 
 div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button,
 div[data-testid="stVerticalBlockBorderWrapper"] .stFormSubmitButton > button,
 div[data-testid="stVerticalBlockBorderWrapper"] .stLinkButton > a,
-div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] > a {
-    background: var(--system-blue) !important;
+div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] > a,
+div[data-testid="stVerticalBlockBorderWrapper"] button[kind="primary"],
+div[data-testid="stVerticalBlockBorderWrapper"] a[data-testid="baseLinkButton-primary"] {
+    background: linear-gradient(135deg, #FF453A 0%, #FF375F 100%) !important;
     color: #FFFFFF !important;
-    border: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 12px !important;
     font-weight: 600 !important;
     font-size: 0.82rem !important;
@@ -1091,7 +1093,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] 
     text-align: center !important;
     box-sizing: border-box !important;
     width: 100% !important;
-    transition: all 0.2s ease !important;
+    box-shadow: 0 2px 8px rgba(255, 55, 95, 0.28) !important;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, filter 0.18s ease !important;
 }
 
 .stButton > button p,
@@ -1104,14 +1107,30 @@ div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] 
     line-height: 1 !important;
 }
 
-.stButton > button:hover,
-.stFormSubmitButton > button:hover,
-.stLinkButton > a:hover,
-div[data-testid="stLinkButton"] > a:hover {
-    background: #0071E3 !important;
+/* Hover: NO COLOR CHANGE TO BLUE! Preserves exact red tone with smooth tactile lift, brightness sheen & matching ambient glow */
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button:hover,
+div[data-testid="stVerticalBlockBorderWrapper"] .stFormSubmitButton > button:hover,
+div[data-testid="stVerticalBlockBorderWrapper"] .stLinkButton > a:hover,
+div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] > a:hover,
+div[data-testid="stVerticalBlockBorderWrapper"] button[kind="primary"]:hover,
+div[data-testid="stVerticalBlockBorderWrapper"] a[data-testid="baseLinkButton-primary"]:hover {
+    background: linear-gradient(135deg, #FF453A 0%, #FF375F 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 3px 12px rgba(10, 132, 255, 0.4) !important;
-    transform: translateY(-1px);
+    border: 1px solid rgba(255, 255, 255, 0.38) !important;
+    transform: translateY(-2px) scale(1.02) !important;
+    box-shadow: 0 6px 20px rgba(255, 55, 95, 0.50), 0 0 0 1px rgba(255, 255, 255, 0.22) !important;
+    filter: brightness(1.10) !important;
+    cursor: pointer !important;
+}
+
+/* Active / Pressed: Tactile bounce feedback */
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button:active,
+div[data-testid="stVerticalBlockBorderWrapper"] .stLinkButton > a:active,
+div[data-testid="stVerticalBlockBorderWrapper"] button[kind="primary"]:active,
+div[data-testid="stVerticalBlockBorderWrapper"] a[data-testid="baseLinkButton-primary"]:active {
+    transform: translateY(0.5px) scale(0.98) !important;
+    box-shadow: 0 2px 6px rgba(255, 55, 95, 0.30) !important;
+    filter: brightness(0.95) !important;
 }
 
 /* Custom Dark Theme for Leaflet Popups */

@@ -774,14 +774,18 @@ if os.path.exists(_CSV_PATH):
             _c_str = str(_c_name).strip()
             if len(_c_str) >= 3:
                 _pt = (float(_row["latitude"]), float(_row["longitude"]))
-                ALL_DISTRICTS[_c_str] = _pt
-                ALL_DISTRICTS[_c_str.lower()] = _pt
+                if _c_str.lower() not in ALL_DISTRICTS:
+                    ALL_DISTRICTS[_c_str] = _pt
+                    ALL_DISTRICTS[_c_str.lower()] = _pt
+                    ALL_DISTRICTS[_c_str.title()] = _pt
                 if "'" in _c_str:
                     _clean = _c_str.replace("'", "").replace("  ", " ").strip()
-                    ALL_DISTRICTS[_clean] = _pt
-                    ALL_DISTRICTS[_clean.lower()] = _pt
+                    if _clean.lower() not in ALL_DISTRICTS:
+                        ALL_DISTRICTS[_clean] = _pt
+                        ALL_DISTRICTS[_clean.lower()] = _pt
                     _no_s = _c_str.replace("'s", "").strip()
-                    ALL_DISTRICTS[_no_s] = _pt
-                    ALL_DISTRICTS[_no_s.lower()] = _pt
+                    if _no_s.lower() not in ALL_DISTRICTS:
+                        ALL_DISTRICTS[_no_s] = _pt
+                        ALL_DISTRICTS[_no_s.lower()] = _pt
     except Exception:
         pass

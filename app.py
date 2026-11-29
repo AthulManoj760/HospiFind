@@ -6,7 +6,7 @@ Requires: india_hospitals_real.csv (generate with: python ingest_real_data.py).
 Data: © OpenStreetMap contributors, licensed ODbL 1.0.
 """
 
-import math, csv, os, time, re, heapq, base64
+import math, csv, os, time, re, heapq, base64, html
 import streamlit as st
 import folium
 from branca.element import Element
@@ -176,8 +176,21 @@ ACRONYMS = {
     "gh", "inhs", "sdh", "ah", "dnb", "opd", "tb", "ayush", "nabh",
 }
 
+def safe_map_text(val):
+    """Sanitize strings for Folium/Leaflet JS template literals and tooltips."""
+    if not val:
+        return ""
+    # Strip dangerous JS template characters (` and ${) and backslashes
+    clean = str(val).replace("`", "'").replace("\\", "/").replace("${", "$ {")
+    return clean.strip()
+
+def safe_map_html(val):
+    """Sanitize and HTML-escape strings for Folium popups and card labels."""
+    return html.escape(safe_map_text(val), quote=True)
+
 def format_name(name):
     """Capitalizes the first letter of each word while preserving standard acronyms."""
+    name = (name or "").replace("`", "'").strip()
     words = name.split()
     res = []
     for w in words:
@@ -195,9 +208,9 @@ def load_and_build(csv_file, leaf_size):
     with open(csv_file, encoding="utf-8") as f:
         hospitals = [{
             "name": format_name(r["name"]), "lat": float(r["latitude"]), "lon": float(r["longitude"]),
-            "spec": r["speciality"], "beds": int(r["beds"]),
+            "spec": safe_map_text(r["speciality"]), "beds": int(r["beds"]),
             "emergency": r["emergency"].strip().lower() == "true",
-            "city": r.get("city", ""), "state": r.get("state", ""),
+            "city": safe_map_text(r.get("city", "")), "state": safe_map_text(r.get("state", "")),
         } for r in csv.DictReader(f)]
     t0 = time.perf_counter()
     tree = BallTree(hospitals, leaf_size)
@@ -317,12 +330,12 @@ def get_hospitals_index():
                 with open("india_hospitals_real.csv", "r", encoding="utf-8") as f:
                     for row in csv.DictReader(f):
                         _GLOBAL_HOSPITALS.append({
-                            "name": row.get("name", "").strip(),
+                            "name": format_name(row.get("name", "")),
                             "lat": float(row.get("latitude", 0)),
                             "lon": float(row.get("longitude", 0)),
-                            "city": row.get("city", "").strip(),
-                            "state": row.get("state", "").strip(),
-                            "spec": row.get("speciality", "General"),
+                            "city": safe_map_text(row.get("city", "")),
+                            "state": safe_map_text(row.get("state", "")),
+                            "spec": safe_map_text(row.get("speciality", "General")),
                             "emergency": str(row.get("emergency", "")).lower() in ("true", "1", "yes")
                         })
             except Exception:
@@ -1933,15 +1946,19 @@ with tab_radar:
         found_cl = MarkerCluster(name="Matching Hospitals").add_to(m)
         for d, h in results[:map_limit]:
             is_focused = focused and (h["name"] == focused["name"])
+            h_name_clean = safe_map_text(h["name"])
+            h_name_html = safe_map_html(h["name"])
+            h_spec_html = safe_map_html(h["spec"])
+            h_place_html = safe_map_html(place(h))
             popup_html = f"""
             <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif; font-size: 13px; min-width: 220px; background: #1C1C1E; color: #FFFFFF; padding: 14px 16px; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.08);">
-              <div style="font-size: 14px; font-weight: 700; color: #FFFFFF; line-height: 1.25; margin-bottom: 6px;">{h['name']}</div>
+              <div style="font-size: 14px; font-weight: 700; color: #FFFFFF; line-height: 1.25; margin-bottom: 6px;">{h_name_html}</div>
               <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px;">
-                <span style="background: rgba(255, 159, 10, 0.18); color: #FF9F0A; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 159, 10, 0.3);">{h['spec']}</span>
+                <span style="background: rgba(255, 159, 10, 0.18); color: #FF9F0A; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 159, 10, 0.3);">{h_spec_html}</span>
                 {'<span style="background: rgba(255, 69, 58, 0.18); color: #FF453A; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 69, 58, 0.3);">24/7 ER</span>' if h['emergency'] else ''}
                 {f'<span style="background: rgba(100, 210, 255, 0.18); color: #64D2FF; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(100, 210, 255, 0.3);">{h["beds"]} beds</span>' if h['beds'] else ''}
               </div>
-              {f'<div style="color: #8E8E93; font-size: 11px; margin-bottom: 6px;">{place(h)}</div>' if place(h) else ''}
+              {f'<div style="color: #8E8E93; font-size: 11px; margin-bottom: 6px;">{h_place_html}</div>' if h_place_html else ''}
               <div style="font-family: \'JetBrains Mono\', monospace; font-size: 12px; font-weight: 700; color: #0A84FF; margin-bottom: 12px;">{d:.2f} km <span style="font-size: 10px; font-weight: 500; color: #636366;">(Haversine)</span></div>
               <a href="https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}" target="_blank" style="background: #0A84FF; color: #FFFFFF; padding: 7px 12px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 11px; display: block; text-align: center; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4);">Directions ↗</a>
             </div>
@@ -1960,7 +1977,7 @@ with tab_radar:
                 """
                 folium.Marker(
                     [h["lat"], h["lon"]],
-                    tooltip=f"Selected: {h['name']}",
+                    tooltip=f"Selected: {h_name_clean}",
                     popup=folium.Popup(popup_html, max_width=270, show=True),
                     icon=folium.DivIcon(html=focused_icon_html, icon_size=(42, 42), icon_anchor=(21, 21))
                 ).add_to(m)
@@ -1983,7 +2000,7 @@ with tab_radar:
                 """
                 folium.Marker(
                     [h["lat"], h["lon"]],
-                    tooltip=h["name"],
+                    tooltip=h_name_clean,
                     popup=folium.Popup(popup_html, max_width=270),
                     icon=folium.DivIcon(html=matching_icon_html, icon_size=(26, 26), icon_anchor=(13, 13))
                 ).add_to(found_cl)
@@ -1992,10 +2009,13 @@ with tab_radar:
         other_cl = MarkerCluster(name="Other Nearby Facilities").add_to(m)
         for d, h in tree.range_search(qlat, qlon, radius if mode_key == "range" else 20)[:map_limit]:
             if h["name"] not in found_names:
+                nearby_name_clean = safe_map_text(h["name"])
+                nearby_name_html = safe_map_html(h["name"])
+                nearby_spec_html = safe_map_html(h["spec"])
                 nearby_popup = f"""
                 <div style="font-family: -apple-system, sans-serif; font-size: 12px; min-width: 170px; background: #1C1C1E; color: #FFFFFF; padding: 10px 12px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08);">
-                  <b style="color: #FFFFFF;">{h['name']}</b><br>
-                  <span style="color: #64D2FF; font-size: 11px;">{h['spec']}</span><br>
+                  <b style="color: #FFFFFF;">{nearby_name_html}</b><br>
+                  <span style="color: #64D2FF; font-size: 11px;">{nearby_spec_html}</span><br>
                   <span style="font-family: \'JetBrains Mono\', monospace; color: #0A84FF; font-weight: 700; font-size: 11px;">{d:.2f} km</span>
                 </div>
                 """
@@ -2006,12 +2026,13 @@ with tab_radar:
                 """
                 folium.Marker(
                     [h["lat"], h["lon"]],
-                    tooltip=h["name"],
+                    tooltip=nearby_name_clean,
                     popup=folium.Popup(nearby_popup, max_width=220),
                     icon=folium.DivIcon(html=nearby_icon_html, icon_size=(14, 14), icon_anchor=(7, 7))
                 ).add_to(other_cl)
 
         # Origin Marker (Figma Apple Maps GPS Radar Beacon)
+        origin_city_html = safe_map_html(city)
         origin_icon_html = """
         <div style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; position: relative;">
           <div style="position: absolute; width: 38px; height: 38px; border-radius: 50%; background: rgba(10, 132, 255, 0.22); animation: ah-pulse 2.2s infinite ease-in-out;"></div>
@@ -2024,7 +2045,7 @@ with tab_radar:
         origin_popup = f"""
         <div style="font-family: -apple-system, sans-serif; font-size: 12px; background: #1C1C1E; color: #FFFFFF; padding: 10px 14px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08);">
           <div style="color: #0A84FF; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;">Search Origin Target</div>
-          <b style="font-size: 13px; color: #FFFFFF;">{city}</b><br>
+          <b style="font-size: 13px; color: #FFFFFF;">{origin_city_html}</b><br>
           <span style="font-family: \'JetBrains Mono\', monospace; color: #8E8E93; font-size: 10px;">LAT {qlat:.4f}° · LON {qlon:.4f}°</span>
         </div>
         """
@@ -2093,8 +2114,9 @@ with tab_radar:
                         all_pills_html = "".join(pills)
 
                         directions_url = f"https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}"
+                        card_h_name = safe_map_html(h["name"])
 
-                        st.markdown(f'<div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:8px;"><div class="ah-rank-circle">{rank:02d}</div><div><div class="ah-hospital-name">{h["name"]}</div></div></div><div class="ah-card-pills">{all_pills_html}</div>', unsafe_allow_html=True)
+                        st.markdown(f'<div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:8px;"><div class="ah-rank-circle">{rank:02d}</div><div><div class="ah-hospital-name">{card_h_name}</div></div></div><div class="ah-card-pills">{all_pills_html}</div>', unsafe_allow_html=True)
 
                         c_dist, c_view, c_dir = st.columns([1.4, 1.3, 1.3], gap="small")
                         c_dist.markdown(f"""

@@ -513,45 +513,165 @@ h1, h2, h3, h4 {
     100% { transform: scale(0.95); opacity: 0.8; }
 }
 
-/* Apple Spotlight & Action Dock Search Bar System */
+/* ── Apple Health "Command Hub" Search Console ── */
 div[data-testid="stTextInput"] {
     width: 100% !important;
+    margin: 0 0 10px 0 !important;
+    padding: 0 !important;
 }
 
+/* Reset outer containers so no double borders or nested shadows appear */
+div[data-testid="stTextInput"] > div,
 div[data-testid="stTextInput"] > div > div {
     background: transparent !important;
     border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
-div[data-testid="stTextInput"] input {
-    background-color: var(--bg-card) !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
-    background-repeat: no-repeat !important;
-    background-position: 18px center !important;
-    background-size: 18px 18px !important;
-    padding: 0 20px 0 48px !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 14px !important;
-    font-size: 0.98rem !important;
-    font-weight: 500 !important;
-    color: var(--text-primary) !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+/* The Single, Unified Search Box on BaseWeb input container */
+div[data-testid="stTextInput"] div[data-baseweb="input"] {
+    background: var(--bg-card) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 18px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+    padding: 0 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
     transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-sizing: border-box !important;
 }
 
-div[data-testid="stTextInput"] input:hover {
-    border-color: rgba(255, 255, 255, 0.22) !important;
-    background-color: #222225 !important;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+div[data-testid="stTextInput"] div[data-baseweb="input"]:hover {
+    border-color: rgba(255, 255, 255, 0.26) !important;
+    background: #222226 !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
-div[data-testid="stTextInput"] input:focus {
-    background-color: #242428 !important;
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
     border-color: var(--system-blue) !important;
-    box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28), 0 8px 32px rgba(0, 0, 0, 0.6) !important;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230A84FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
+    background: #242428 !important;
+    box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.3), 0 10px 36px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Strip inner base-input styling */
+div[data-testid="stTextInput"] div[data-baseweb="base-input"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    height: 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Seamless text input inside BaseWeb container */
+div[data-testid="stTextInput"] input {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    height: 100% !important;
+    width: 100% !important;
+    padding: 0 0 0 36px !important;
+    margin: 0 !important;
+    color: #FFFFFF !important;
+    font-size: 1.02rem !important;
+    font-weight: 500 !important;
+    line-height: 54px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: 2px center !important;
+    background-size: 20px 20px !important;
+    box-sizing: border-box !important;
+}
+
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230A84FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
+}
+
+/* Search Console Header Mast */
+.ah-search-mast {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 0 4px;
+}
+
+.ah-search-mast-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ah-search-mast-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.ah-search-mast-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--system-teal);
+    background: var(--system-teal-dim);
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid rgba(100, 210, 255, 0.25);
+}
+
+.ah-search-mast-hint {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    letter-spacing: 0.04em;
+}
+
+/* Compact Glass Chip Buttons */
+.ah-chip-btn > button {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: var(--text-secondary) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 999px !important;
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    padding: 0 12px !important;
+    line-height: 28px !important;
+    box-shadow: none !important;
+    transition: all 0.2s ease !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.ah-chip-btn > button:hover {
+    background: rgba(10, 132, 255, 0.18) !important;
+    border-color: var(--system-blue) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px) !important;
+}
+
+.ah-chip-btn > button p {
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+    color: inherit !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
 }
 
 /* Apple Health Telemetry Card */
@@ -960,12 +1080,16 @@ div[data-testid="stLinkButton"] > a:hover {
     }
 
     /* Search input iOS zoom prevention (16px text) */
+    div[data-testid="stTextInput"] div[data-baseweb="input"] {
+        height: 48px !important;
+        min-height: 48px !important;
+        border-radius: 14px !important;
+        padding: 0 14px !important;
+    }
     div[data-testid="stTextInput"] input {
         font-size: 16px !important;
-        padding: 0 14px 0 46px !important;
-        height: 46px !important;
-        min-height: 46px !important;
-        border-radius: 12px !important;
+        padding: 0 0 0 34px !important;
+        line-height: 48px !important;
     }
 
     /* Specialty pills horizontal touch scroll */
@@ -1189,6 +1313,17 @@ if "chosen_suggestion" in st.session_state:
         prompt_val = chosen_place
 else:
     prompt_val = None
+
+st.markdown("""
+<div class="ah-search-mast">
+  <div class="ah-search-mast-left">
+    <span class="ah-dot"></span>
+    <span class="ah-search-mast-title">Spatial Radar Intelligence</span>
+    <span class="ah-search-mast-badge">52,100 Facilities</span>
+  </div>
+  <div class="ah-search-mast-hint">Press ↵ Enter to Scan</div>
+</div>
+""", unsafe_allow_html=True)
 
 prompt = st.text_input(
     "Search any place or medical requirement",

@@ -307,6 +307,28 @@ def get_place_suggestions(place_query, n=4):
 
     return results
 
+_GLOBAL_HOSPITALS = None
+def get_hospitals_index():
+    global _GLOBAL_HOSPITALS
+    if _GLOBAL_HOSPITALS is None:
+        _GLOBAL_HOSPITALS = []
+        if os.path.exists("india_hospitals_real.csv"):
+            try:
+                with open("india_hospitals_real.csv", "r", encoding="utf-8") as f:
+                    for row in csv.DictReader(f):
+                        _GLOBAL_HOSPITALS.append({
+                            "name": row.get("name", "").strip(),
+                            "lat": float(row.get("latitude", 0)),
+                            "lon": float(row.get("longitude", 0)),
+                            "city": row.get("city", "").strip(),
+                            "state": row.get("state", "").strip(),
+                            "spec": row.get("speciality", "General"),
+                            "emergency": str(row.get("emergency", "")).lower() in ("true", "1", "yes")
+                        })
+            except Exception:
+                pass
+    return _GLOBAL_HOSPITALS
+
 def resolve_place(place_name):
     if not place_name:
         return None
@@ -316,25 +338,48 @@ def resolve_place(place_name):
     if p in ALL_DISTRICTS:
         return place_name.title(), ALL_DISTRICTS[p]
         
-    # 2. Substring match
-    for key, coords in ALL_DISTRICTS.items():
-        if key in p or p in key:
-            if len(key) >= 4:
-                return key.title(), coords
+    # 2. Check known districts/cities with word-boundary or sorted by length
+    for key in sorted(ALL_DISTRICTS.keys(), key=len, reverse=True):
+        if len(key) >= 4 and (re.search(rf"\b{re.escape(key)}\b", p) or key == p):
+            return key.title(), ALL_DISTRICTS[key]
 
-    # 3. Fuzzy matching for minor typos (e.g. "pantheerankvu" -> "Pantheerankavu")
+    # 3. Fuzzy matching for minor typos (e.g. "pantheerankvu" -> "Pantheerankavu", "sulthan batheri" -> "Sulthan Bathery")
     import difflib
-    close = difflib.get_close_matches(p, ALL_DISTRICTS.keys(), n=1, cutoff=0.76)
+    close = difflib.get_close_matches(p, ALL_DISTRICTS.keys(), n=1, cutoff=0.72)
     if close:
         matched = close[0]
         return matched.title(), ALL_DISTRICTS[matched]
 
-    # 4. Live OpenStreetMap Nominatim geocoding (works for any village/town across India)
+    # 4. Search Hospital names directly from 52,100 facility database
+    # Handles: "Aster MIMS", "Baby Memorial Hospital", "Apollo", "AIIMS", "Fortis", etc.
+    hosp_idx = get_hospitals_index()
+    if hosp_idx:
+        p_clean = re.sub(r"\b(hospital|hospitals|clinic|center|centre|near|in|at)\b", "", p).strip()
+        if len(p_clean) < 3:
+            p_clean = p
+        # Exact hospital name match
+        for h in hosp_idx:
+            hn = h["name"].lower()
+            if p == hn or p_clean == hn:
+                return h["name"], (h["lat"], h["lon"])
+        # Prefix hospital name match
+        for h in hosp_idx:
+            hn = h["name"].lower()
+            if hn.startswith(p) or hn.startswith(p_clean):
+                return h["name"], (h["lat"], h["lon"])
+        # Substring hospital name match
+        for h in hosp_idx:
+            hn = h["name"].lower()
+            if p in hn or (len(p_clean) >= 4 and p_clean in hn):
+                return h["name"], (h["lat"], h["lon"])
+
+    # 5. Live OpenStreetMap Nominatim geocoding (with timeout 3.5s and robust headers)
     try:
         import urllib.request, urllib.parse, json
-        url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(place_name)}+India&format=json&limit=1"
-        req = urllib.request.Request(url, headers={"User-Agent": "HospiFind-Search/1.0 (contact: athulmanoj760@gmail.com)"})
-        with urllib.request.urlopen(req, timeout=2.0) as resp:
+        clean_q = re.sub(r"[^a-zA-Z0-9\s,]", "", place_name).strip()
+        url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(clean_q)}+India&format=json&limit=1"
+        req = urllib.request.Request(url, headers={"User-Agent": "HospiFind-Geodesic-Radar/2.0 (health-search)"})
+        with urllib.request.urlopen(req, timeout=3.5) as resp:
             data = json.loads(resp.read().decode())
             if data and len(data) > 0:
                 display = data[0].get("display_name", place_name.title()).split(",")[0]
@@ -351,7 +396,7 @@ def parse_prompt(text):
         "emergency": False, "mode": "range", "unresolved_place": None, "suggestions": []
     }
     
-    # 1. Check known districts/cities across India directly in query
+    # 1. Check known districts/cities across India directly in query (sorted by length)
     for key in sorted(ALL_DISTRICTS.keys(), key=len, reverse=True):
         if len(key) >= 4 and re.search(rf"\b{re.escape(key)}\b", t):
             res["city"] = key.title()
@@ -362,8 +407,8 @@ def parse_prompt(text):
     cand_unresolved = None
     if not res["city"]:
         patterns = [
-            r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,30}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top)|\s*$)",
-            r"([a-zA-Z]{3,25})\s+hospitals?",
+            r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,35}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top)|\s*$)",
+            r"([a-zA-Z\s]{3,30})\s+hospitals?",
         ]
         for pat in patterns:
             if m := re.search(pat, t):
@@ -377,9 +422,9 @@ def parse_prompt(text):
                         cand_unresolved = cand
                         break
 
-    # 3. Direct place name fallback (if user simply types a place name like "Kozhikde")
+    # 3. Direct place name or hospital name fallback
     if not res["city"]:
-        clean_cand = re.sub(r"\b(hospital|hospitals|emergency|nearest|closest|top|\d+|km|within)\b", "", t).strip()
+        clean_cand = re.sub(r"\b(within|\d+|km|emergency|nearest|closest|top|best)\b", "", t).strip()
         if len(clean_cand) >= 3 and clean_cand not in SPEC_KEYWORDS:
             match = resolve_place(clean_cand)
             if match:
@@ -1773,11 +1818,6 @@ with tab_radar:
     col_map, col_results = st.columns([1.4, 1.2], gap="large")
 
     with col_map:
-        if "map_view" not in st.session_state:
-            st.session_state["map_view"] = (qlat, qlon, 12)
-
-        prev_lat, prev_lon, prev_zoom = st.session_state["map_view"]
-
         if focused:
             target_lat, target_lon = focused["lat"], focused["lon"]
             target_zoom = 16
@@ -1785,15 +1825,8 @@ with tab_radar:
             target_lat, target_lon = qlat, qlon
             target_zoom = 12
 
-        # Check if the destination is different from current camera view
-        should_fly = (abs(target_lat - prev_lat) > 1e-4 or abs(target_lon - prev_lon) > 1e-4 or target_zoom != prev_zoom)
-
-        # Start map from previous view so Leaflet can pan/fly smoothly from it
-        init_lat = prev_lat if should_fly else target_lat
-        init_lon = prev_lon if should_fly else target_lon
-        init_zoom = prev_zoom if should_fly else target_zoom
-
-        m = folium.Map(location=[init_lat, init_lon], zoom_start=init_zoom, tiles="OpenStreetMap")
+        # Directly initialize Leaflet at target coordinates for instantaneous and reliable rendering
+        m = folium.Map(location=[target_lat, target_lon], zoom_start=target_zoom, tiles="OpenStreetMap")
         
         if mode_key == "range":
             folium.Circle(
@@ -1913,27 +1946,8 @@ with tab_radar:
         ).add_to(m)
         folium.LayerControl().add_to(m)
 
-        if should_fly:
-            m_name = m.get_name()
-            fly_script = Element(f"""
-            <script>
-            window.addEventListener('load', function() {{
-                setTimeout(function() {{
-                    if (typeof {m_name} !== 'undefined') {{
-                        {m_name}.flyTo([{target_lat:.5f}, {target_lon:.5f}], {target_zoom}, {{
-                            duration: 1.8,
-                            easeLinearity: 0.25
-                        }});
-                    }}
-                }}, 180);
-            }});
-            </script>
-            """)
-            m.get_root().html.add_child(fly_script)
-            st.session_state["map_view"] = (target_lat, target_lon, target_zoom)
-
-        map_key = f"folium_radar_{st.session_state.get('fly_id', 0)}"
-        map_data = st_folium(m, width="100%", height=MAP_HEIGHT, key=map_key)
+        map_key = f"folium_radar_{round(target_lat, 4)}_{round(target_lon, 4)}_{target_zoom}"
+        map_data = st_folium(m, width="100%", height=MAP_HEIGHT, key=map_key, returned_objects=["last_clicked"])
         if map_data and map_data.get("last_clicked"):
             c = map_data["last_clicked"]
             st.info(f"Map pin clicked: ({c['lat']:.4f}, {c['lng']:.4f})")
@@ -1947,7 +1961,7 @@ with tab_radar:
               <div style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 16px; max-width: 320px; line-height: 1.45;">
                 No hospitals matched within <b>{radius:.0f} km</b> of <b>{city}</b> with the current filters.
               </div>
-              <div style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 16px; max-width: 320px; text-align: left; font-size: 0.82rem; color: #8E8E93; line-height: 1.5;">
+              <div style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 16px; max-width: 320px; text-align: left; font-size: 0.82rem; color: #8E8E93; line-height: 1.5; margin-bottom: 14px;">
                 <b style="color: #FFFFFF;">Suggested Alternatives:</b><br>
                 • Expand search radius in the sidebar (e.g. 25–50 km)<br>
                 • Switch Speciality to <b>All</b> or <b>Multi-speciality</b><br>
@@ -1955,6 +1969,13 @@ with tab_radar:
               </div>
             </div>
             """, unsafe_allow_html=True)
+            e_col1, e_col2 = st.columns(2)
+            if e_col1.button("🔍 Expand to 35 km", key="btn_expand_radius", use_container_width=True):
+                st.session_state["chosen_suggestion"] = f"{city} 35 km"
+                st.rerun()
+            if e_col2.button("🏥 5 Nearest Hospitals", key="btn_nearest_fallback", use_container_width=True):
+                st.session_state["chosen_suggestion"] = f"5 nearest hospitals in {city}"
+                st.rerun()
         else:
             with st.container(height=MAP_HEIGHT):
                 spec_icons = {

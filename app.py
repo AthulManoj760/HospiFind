@@ -779,6 +779,29 @@ div[data-testid="stLinkButton"] > a:hover {
     transform: translateY(-1px);
 }
 
+/* Custom Dark Theme for Leaflet Popups */
+.leaflet-popup-content-wrapper {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 14px !important;
+}
+.leaflet-popup-content {
+    margin: 0 !important;
+    line-height: normal !important;
+}
+.leaflet-popup-tip {
+    background: #1C1C1E !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+.leaflet-container a.leaflet-popup-close-button {
+    color: #8E8E93 !important;
+    padding: 8px !important;
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+    color: #FFFFFF !important;
+}
+
 /* ── Mobile Phone Responsive Optimization ── */
 @media (max-width: 768px) {
     /* Compact container padding on mobile screens */
@@ -1325,66 +1348,110 @@ with tab_radar:
                 dash_array="6"
             ).add_to(m)
 
-        # Primary Result Markers
+        # Primary Result Markers (Figma-Designed Vector System)
         found_cl = MarkerCluster(name="Matching Hospitals").add_to(m)
         for d, h in results[:map_limit]:
             is_focused = focused and (h["name"] == focused["name"])
             popup_html = f"""
-            <div style="font-family: -apple-system, sans-serif; font-size: 13px; min-width: 180px;">
-              <b style="font-size: 14px; color: #1C1C1E;">{h['name']}</b><br>
-              <span style="color: #636366;">{h['spec']}</span><br>
-              {'<span style="color: #FF453A; font-weight: 600;">24/7 Emergency</span><br>' if h['emergency'] else ''}
-              {f'Beds: {h["beds"]}<br>' if h['beds'] else ''}
-              {f'{place(h)}<br>' if place(h) else ''}
-              <b style="color: #0A84FF;">{d:.2f} km (Haversine)</b><br><br>
-              <a href="https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}" target="_blank" style="background:#0A84FF; color:white; padding:4px 10px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">Directions &rarr;</a>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif; font-size: 13px; min-width: 220px; background: #1C1C1E; color: #FFFFFF; padding: 14px 16px; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.08);">
+              <div style="font-size: 14px; font-weight: 700; color: #FFFFFF; line-height: 1.25; margin-bottom: 6px;">{h['name']}</div>
+              <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px;">
+                <span style="background: rgba(255, 159, 10, 0.18); color: #FF9F0A; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 159, 10, 0.3);">{h['spec']}</span>
+                {'<span style="background: rgba(255, 69, 58, 0.18); color: #FF453A; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 69, 58, 0.3);">24/7 ER</span>' if h['emergency'] else ''}
+                {f'<span style="background: rgba(100, 210, 255, 0.18); color: #64D2FF; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(100, 210, 255, 0.3);">{h["beds"]} beds</span>' if h['beds'] else ''}
+              </div>
+              {f'<div style="color: #8E8E93; font-size: 11px; margin-bottom: 6px;">{place(h)}</div>' if place(h) else ''}
+              <div style="font-family: \'JetBrains Mono\', monospace; font-size: 12px; font-weight: 700; color: #0A84FF; margin-bottom: 12px;">{d:.2f} km <span style="font-size: 10px; font-weight: 500; color: #636366;">(Haversine)</span></div>
+              <a href="https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}" target="_blank" style="background: #0A84FF; color: #FFFFFF; padding: 7px 12px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 11px; display: block; text-align: center; box-shadow: 0 2px 8px rgba(10, 132, 255, 0.4);">Directions ↗</a>
             </div>
             """
             if is_focused:
+                focused_icon_html = """
+                <div style="width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; position: relative;">
+                  <div style="position: absolute; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 55, 95, 0.35); animation: ah-pulse 1.8s infinite ease-in-out;"></div>
+                  <div style="position: relative; width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, #FF375F 0%, #FF2D55 100%); border: 2px solid #FFFFFF; box-shadow: 0 4px 16px rgba(255, 45, 85, 0.55); display: flex; align-items: center; justify-content: center;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                  </div>
+                </div>
+                """
                 folium.Marker(
                     [h["lat"], h["lon"]],
                     tooltip=f"Selected: {h['name']}",
-                    popup=folium.Popup(popup_html, max_width=250, show=True),
-                    icon=folium.Icon(color="blue", icon="plus", prefix="fa")
+                    popup=folium.Popup(popup_html, max_width=270, show=True),
+                    icon=folium.DivIcon(html=focused_icon_html, icon_size=(42, 42), icon_anchor=(21, 21))
                 ).add_to(m)
                 folium.Circle(
                     [h["lat"], h["lon"]],
                     radius=160,
-                    color="#0A84FF",
+                    color="#FF375F",
                     fill=True,
-                    fill_opacity=0.25,
-                    weight=2
+                    fill_opacity=0.18,
+                    weight=1.5
                 ).add_to(m)
             else:
-                folium.CircleMarker(
+                matching_icon_html = """
+                <div style="width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer;">
+                  <div style="position: absolute; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 159, 10, 0.22);"></div>
+                  <div style="position: relative; width: 20px; height: 20px; border-radius: 6px; background: #FF9F0A; border: 1.5px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; font-family: -apple-system, sans-serif; font-weight: 800; font-size: 10px; color: #FFFFFF;">
+                    H
+                  </div>
+                </div>
+                """
+                folium.Marker(
                     [h["lat"], h["lon"]],
-                    radius=8,
-                    color="#FF9F0A",
-                    fill=True,
-                    fill_opacity=0.9,
                     tooltip=h["name"],
-                    popup=folium.Popup(popup_html, max_width=250)
+                    popup=folium.Popup(popup_html, max_width=270),
+                    icon=folium.DivIcon(html=matching_icon_html, icon_size=(26, 26), icon_anchor=(13, 13))
                 ).add_to(found_cl)
 
-        # Background nearby facilities
+        # Background nearby facilities (Figma Cyan Orbital Dots)
         other_cl = MarkerCluster(name="Other Nearby Facilities").add_to(m)
         for d, h in tree.range_search(qlat, qlon, radius if mode_key == "range" else 20)[:map_limit]:
             if h["name"] not in found_names:
-                folium.CircleMarker(
+                nearby_popup = f"""
+                <div style="font-family: -apple-system, sans-serif; font-size: 12px; min-width: 170px; background: #1C1C1E; color: #FFFFFF; padding: 10px 12px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08);">
+                  <b style="color: #FFFFFF;">{h['name']}</b><br>
+                  <span style="color: #64D2FF; font-size: 11px;">{h['spec']}</span><br>
+                  <span style="font-family: \'JetBrains Mono\', monospace; color: #0A84FF; font-weight: 700; font-size: 11px;">{d:.2f} km</span>
+                </div>
+                """
+                nearby_icon_html = """
+                <div style="width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;">
+                  <div style="width: 8px; height: 8px; border-radius: 50%; background: #64D2FF; border: 1.5px solid #FFFFFF; box-shadow: 0 0 6px rgba(100, 210, 255, 0.6);"></div>
+                </div>
+                """
+                folium.Marker(
                     [h["lat"], h["lon"]],
-                    radius=5,
-                    color="#64D2FF",
-                    fill=True,
-                    fill_opacity=0.45,
                     tooltip=h["name"],
-                    popup=folium.Popup(f"<b>{h['name']}</b><br>{h['spec']}<br>{d:.2f} km (Haversine)", max_width=220)
+                    popup=folium.Popup(nearby_popup, max_width=220),
+                    icon=folium.DivIcon(html=nearby_icon_html, icon_size=(14, 14), icon_anchor=(7, 7))
                 ).add_to(other_cl)
 
-        # Origin Marker
+        # Origin Marker (Figma Apple Maps GPS Radar Beacon)
+        origin_icon_html = """
+        <div style="width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; position: relative;">
+          <div style="position: absolute; width: 38px; height: 38px; border-radius: 50%; background: rgba(10, 132, 255, 0.22); animation: ah-pulse 2.2s infinite ease-in-out;"></div>
+          <div style="position: absolute; width: 26px; height: 26px; border-radius: 50%; background: rgba(10, 132, 255, 0.35); border: 1.5px solid #0A84FF;"></div>
+          <div style="position: relative; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 10px #0A84FF; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 6px; height: 6px; border-radius: 50%; background: #0A84FF;"></div>
+          </div>
+        </div>
+        """
+        origin_popup = f"""
+        <div style="font-family: -apple-system, sans-serif; font-size: 12px; background: #1C1C1E; color: #FFFFFF; padding: 10px 14px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08);">
+          <div style="color: #0A84FF; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;">Search Origin Target</div>
+          <b style="font-size: 13px; color: #FFFFFF;">{city}</b><br>
+          <span style="font-family: \'JetBrains Mono\', monospace; color: #8E8E93; font-size: 10px;">LAT {qlat:.4f}° · LON {qlon:.4f}°</span>
+        </div>
+        """
         folium.Marker(
             [qlat, qlon],
-            popup="Search Origin",
-            icon=folium.Icon(color="red", icon="home", prefix="fa")
+            popup=folium.Popup(origin_popup, max_width=240),
+            tooltip="Search Origin",
+            icon=folium.DivIcon(html=origin_icon_html, icon_size=(38, 38), icon_anchor=(19, 19))
         ).add_to(m)
         folium.LayerControl().add_to(m)
 
@@ -1426,16 +1493,26 @@ with tab_radar:
             """, unsafe_allow_html=True)
         else:
             with st.container(height=MAP_HEIGHT):
+                spec_icons = {
+                    "Cardiac": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+                    "Neurology": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M12 2a5 5 0 0 1 5 5v1a4 4 0 0 1 3 3.9V13a5 5 0 0 1-5 5h-1a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2h-1a5 5 0 0 1-5-5v-1.1A4 4 0 0 1 7 8V7a5 5 0 0 1 5-5z"/></svg>',
+                    "Orthopaedic": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a3 3 0 0 0 0-6h-1"/></svg>',
+                    "Paediatric": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/></svg>',
+                    "Oncology": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+                    "Eye & ENT": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+                    "Trauma & Emergency": '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+                }
                 for rank, (dist, h) in enumerate(results[:50], 1):
                     with st.container(border=True):
-                        pills = [f'<span class="ah-pill specialty">{h["spec"]}</span>']
+                        s_icon = spec_icons.get(h["spec"], "")
+                        pills = [f'<span class="ah-pill specialty">{s_icon}{h["spec"]}</span>']
                         if h["emergency"]:
-                            pills.append('<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>')
+                            pills.append('<span class="ah-pill er"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>24/7 Emergency</span>')
                         if h["beds"]:
-                            pills.append(f'<span class="ah-pill beds">{h["beds"]} beds</span>')
+                            pills.append(f'<span class="ah-pill beds"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>{h["beds"]} beds</span>')
                         loc_str = place(h)
                         if loc_str:
-                            pills.append(f'<span class="ah-pill">{loc_str}</span>')
+                            pills.append(f'<span class="ah-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>{loc_str}</span>')
                         all_pills_html = "".join(pills)
 
                         directions_url = f"https://www.google.com/maps/dir/?api=1&origin={qlat},{qlon}&destination={h['lat']},{h['lon']}"

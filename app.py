@@ -7,6 +7,7 @@ Data: © OpenStreetMap contributors, licensed ODbL 1.0.
 """
 
 import math, csv, os, time, re, heapq, base64, html
+from PIL import Image
 import streamlit as st
 import folium
 from branca.element import Element
@@ -474,11 +475,20 @@ def load_logo_base64():
     return ""
 
 LOGO_B64 = load_logo_base64()
-ICON_FILE = "hospifind_icon.png" if os.path.exists("hospifind_icon.png") else ("HospiFind Logo" if os.path.exists("HospiFind Logo") else ":hospital:")
+def load_favicon():
+    for f in ["favicon", "favicon.png", "favicon.ico", "hospifind_icon.png"]:
+        if os.path.exists(f):
+            try:
+                return Image.open(f)
+            except Exception:
+                return f
+    return ":hospital:"
+
+FAVICON = load_favicon()
 
 # ── Page setup & Apple Health Dark Theme ──────────────────────────────────────
 
-st.set_page_config(page_title="HospiFind · Spatial Healthcare Radar", page_icon=ICON_FILE, layout="wide")
+st.set_page_config(page_title="HospiFind · Spatial Healthcare Radar", page_icon=FAVICON, layout="wide")
 
 st.markdown("""
 <style>

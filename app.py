@@ -13,7 +13,27 @@ from branca.element import Element
 from folium.plugins import MarkerCluster
 from streamlit_folium import st_folium
 from streamlit_geolocation import streamlit_geolocation
+import importlib
+import districts
+importlib.reload(districts)
 from districts import DISTRICTS_BY_STATE, ALL_DISTRICTS
+
+# Direct guarantee for essential regional centroids and aliases
+REGIONAL_CENTROIDS = {
+    "sulthan bathery": (11.6587, 76.2638),
+    "sulthan's bathery": (11.6587, 76.2638),
+    "sulthans bathery": (11.6587, 76.2638),
+    "sultan bathery": (11.6587, 76.2638),
+    "sultan batheri": (11.6587, 76.2638),
+    "sulthan batheri": (11.6587, 76.2638),
+    "sultan battery": (11.6587, 76.2638),
+    "bathery": (11.6587, 76.2638),
+    "kalpetta": (11.6050, 76.0830),
+    "mananthavady": (11.8025, 76.0034),
+    "meppadi": (11.5516, 76.1264),
+    "vythiri": (11.5513, 76.0416),
+}
+ALL_DISTRICTS.update(REGIONAL_CENTROIDS)
 
 # ── Distance ──────────────────────────────────────────────────────────────────
 
@@ -208,62 +228,80 @@ def get_place_suggestions(place_query, n=4):
     import difflib, re
     q = place_query.strip().lower()
     q_clean = re.sub(r"[^a-z0-9\s]", "", q)
-    q_words = [w for w in q_clean.split() if w not in ("hospital", "hospitals", "near", "in", "at", "around", "emergency")]
+    q_words = [w for w in q_clean.split() if w not in ("hospital", "hospitals", "near", "in", "at", "around", "emergency", "best", "top")]
     if not q_words:
         q_words = q_clean.split()
 
     candidates = {}
-    for k in ALL_DISTRICTS.keys():
+    for k, coords in ALL_DISTRICTS.items():
         if len(k) >= 3 and "(" not in k and not k.isupper():
             title_name = k.title()
             if title_name not in candidates:
-                candidates[title_name] = k.lower()
+                candidates[title_name] = (k.lower(), coords)
 
     scored = []
-    for title_name, c_lower in candidates.items():
+    for title_name, (c_lower, coords) in candidates.items():
         if c_lower == q:
             continue
         c_clean = re.sub(r"[^a-z0-9\s]", "", c_lower)
-        c_words = c_clean.split()
-        
-        # 1. Full string sequence matcher
+        c_words = [w for w in c_clean.split() if w not in ("hospital", "hospitals", "district", "city")]
+        if not c_words:
+            c_words = c_clean.split()
+            
         full_ratio = difflib.SequenceMatcher(None, q_clean, c_clean).ratio()
         
-        # 2. Token / word level matching (e.g. "sultan" matches "sulthan", "batheri" matches "bathery")
-        token_score = 0.0
-        if q_words and c_words:
-            scores = [max((difflib.SequenceMatcher(None, qw, cw).ratio() for cw in c_words), default=0.0) for qw in q_words]
-            token_score = sum(scores) / len(scores)
+        if len(q_words) > 1:
+            # Multi-word query (e.g. "sultan batheri"): every query word must match a candidate word
+            word_matches = []
+            for qw in q_words:
+                best_w = max((difflib.SequenceMatcher(None, qw, cw).ratio() for cw in c_words), default=0.0)
+                word_matches.append(best_w)
             
-        # 3. Substring / Prefix match bonus
+            min_word_match = min(word_matches)
+            avg_word_match = sum(word_matches) / len(word_matches)
+            
+            # Reject candidates missing words from query
+            if min_word_match < 0.48 and full_ratio < 0.65:
+                continue
+            token_score = avg_word_match
+        else:
+            qw = q_words[0]
+            token_score = max((difflib.SequenceMatcher(None, qw, cw).ratio() for cw in c_words), default=0.0)
+            
+        # Length penalty: candidate length cannot be drastically different
+        len_ratio = min(len(q_clean), len(c_clean)) / max(len(q_clean), len(c_clean), 1)
+        if len_ratio < 0.55 and full_ratio < 0.70:
+            continue
+            
         bonus = 0.0
         if c_clean.startswith(q_clean) or q_clean.startswith(c_clean):
-            bonus += 0.25
-        elif any(cw.startswith(qw) for qw in q_words for cw in c_words):
-            bonus += 0.15
-        elif q_clean in c_clean or c_clean in q_clean:
             bonus += 0.20
+        elif any(cw.startswith(qw) or qw.startswith(cw) for qw in q_words for cw in c_words if len(qw) >= 3 and len(cw) >= 3):
+            bonus += 0.12
             
-        # 4. Letter overlap (Jaccard similarity on unique characters)
         set_q = set(q_clean.replace(" ", ""))
         set_c = set(c_clean.replace(" ", ""))
         char_jaccard = len(set_q & set_c) / max(len(set_q | set_c), 1)
         
-        composite_score = max(full_ratio, token_score) * 0.70 + full_ratio * 0.15 + char_jaccard * 0.15 + bonus
+        final_score = (token_score * 0.45) + (full_ratio * 0.35) + (char_jaccard * 0.10) + (len_ratio * 0.10) + bonus
         
-        # Require strong letter-similarity (cutoff >= 0.52) so unrelated places are never suggested
-        if composite_score >= 0.52:
-            scored.append((composite_score, title_name))
+        if final_score >= 0.58:
+            scored.append((final_score, title_name, coords))
 
     scored.sort(key=lambda x: x[0], reverse=True)
     
-    seen = set()
+    seen_coords = set()
+    seen_names = set()
     results = []
-    for score, name in scored:
-        clean = re.sub(r"['’]s?", "", name).strip().lower()
-        if clean not in seen:
-            seen.add(clean)
-            results.append(name)
+    for score, name, coords in scored:
+        coord_key = (round(coords[0], 2), round(coords[1], 2))
+        norm_name = re.sub(r"[^a-z0-9]", "", name.lower()).replace("h", "").replace("s", "")
+        
+        if coord_key in seen_coords or norm_name in seen_names:
+            continue
+        seen_coords.add(coord_key)
+        seen_names.add(norm_name)
+        results.append(name)
         if len(results) >= n:
             break
 
@@ -1411,7 +1449,6 @@ if unresolved:
         for s_idx, s_val in enumerate(suggestions):
             if s_cols[s_idx].button(f"📍 {s_val}", key=f"top_sug_{s_idx}_{s_val}", use_container_width=True):
                 st.session_state["chosen_suggestion"] = s_val
-                st.session_state["search_query_input"] = s_val
                 st.rerun()
 
 # ── Sidebar Console Controls ──────────────────────────────────────────────────
@@ -1473,7 +1510,6 @@ with st.sidebar:
                     for s_i, s_val in enumerate(side_sugs):
                         if st.button(f"📍 {s_val}", key=f"side_sug_{s_i}_{s_val}", use_container_width=True):
                             st.session_state["chosen_suggestion"] = s_val
-                            st.session_state["search_query_input"] = s_val
                             st.rerun()
                 qlat, qlon = None, None
                 city = place_input
@@ -1622,7 +1658,6 @@ if qlat is None or qlon is None:
             for s_i, s_name in enumerate(sugs):
                 if s_cols[s_i].button(f"📍 {s_name}", key=f"standby_sug_{s_i}_{s_name}", use_container_width=True):
                     st.session_state["chosen_suggestion"] = s_name
-                    st.session_state["search_query_input"] = s_name
                     st.rerun()
     else:
         st.markdown(f"""

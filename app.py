@@ -554,41 +554,6 @@ div[data-testid="stTextInput"] input:focus {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230A84FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
 }
 
-/* Minimalist Aerodynamic Pill Variant */
-.search-style-pill div[data-testid="stTextInput"] input {
-    border-radius: 9999px !important;
-    padding-left: 52px !important;
-    border-color: rgba(100, 210, 255, 0.32) !important;
-}
-
-.search-style-pill div[data-testid="stTextInput"] input:focus {
-    border-color: var(--system-teal) !important;
-    box-shadow: 0 0 0 3px rgba(100, 210, 255, 0.28), 0 8px 32px rgba(0, 0, 0, 0.6) !important;
-}
-
-/* Action button for split search dock */
-.ah-search-dock-btn > button {
-    height: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    border-radius: 14px !important;
-    font-size: 0.90rem !important;
-    font-weight: 700 !important;
-    background: linear-gradient(135deg, #0A84FF 0%, #0066CC 100%) !important;
-    box-shadow: 0 4px 16px rgba(10, 132, 255, 0.35) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    white-space: nowrap !important;
-}
-
-.ah-search-dock-btn > button:hover {
-    background: linear-gradient(135deg, #2A94FF 0%, #0077EE 100%) !important;
-    box-shadow: 0 6px 22px rgba(10, 132, 255, 0.5) !important;
-    transform: translateY(-1px) !important;
-}
-
 /* Apple Health Telemetry Card */
 .ah-telemetry {
     background: var(--bg-card);
@@ -857,10 +822,10 @@ div[data-testid="stVerticalBlockBorderWrapper"]:not(:has(> div[style*="overflow"
     color: white;
 }
 
-/* ── Unified Action Buttons: View on Map & Directions Link ── */
+/* ── Unified Action Buttons: View on Map & Directions Link in Hospital Cards ── */
 /* Preserves the original Streamlit rounded squircle design for both */
-div[data-testid="stButton"],
-div[data-testid="stLinkButton"] {
+div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stButton"],
+div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] {
     margin: 0 !important;
     padding: 0 !important;
     height: 38px !important;
@@ -869,10 +834,10 @@ div[data-testid="stLinkButton"] {
     align-items: center !important;
 }
 
-.stButton > button,
-.stFormSubmitButton > button,
-.stLinkButton > a,
-div[data-testid="stLinkButton"] > a {
+div[data-testid="stVerticalBlockBorderWrapper"] .stButton > button,
+div[data-testid="stVerticalBlockBorderWrapper"] .stFormSubmitButton > button,
+div[data-testid="stVerticalBlockBorderWrapper"] .stLinkButton > a,
+div[data-testid="stVerticalBlockBorderWrapper"] div[data-testid="stLinkButton"] > a {
     background: var(--system-blue) !important;
     color: #FFFFFF !important;
     border: none !important;
@@ -1225,85 +1190,12 @@ if "chosen_suggestion" in st.session_state:
 else:
     prompt_val = None
 
-# Search Bar Design Chooser & Command Bar Header
-search_style = st.session_state.get("search_bar_style", "Action Dock (Split Button)")
-
-c_srch_header, c_srch_style = st.columns([3.8, 1.4])
-with c_srch_header:
-    st.markdown("""
-    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--system-blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
-      <span style="font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em;">Geodesic Facility Radar</span>
-    </div>
-    """, unsafe_allow_html=True)
-with c_srch_style:
-    style_opts = ["Action Dock (Split Button)", "Spotlight Command Bar", "Minimalist Aerodynamic Pill"]
-    sel_idx = style_opts.index(search_style) if search_style in style_opts else 0
-    new_style = st.selectbox(
-        "Search Style",
-        style_opts,
-        index=sel_idx,
-        label_visibility="collapsed",
-        key="search_style_picker"
-    )
-    if new_style != search_style:
-        st.session_state["search_bar_style"] = new_style
-        search_style = new_style
-        st.rerun()
-
-# Render Search Bar in Chosen Alternative Architecture
-if search_style == "Action Dock (Split Button)":
-    c_s_in, c_s_act = st.columns([4.8, 1.2], gap="small")
-    with c_s_in:
-        prompt = st.text_input(
-            "Search any place or medical requirement",
-            value=prompt_val if prompt_val else "",
-            placeholder="Search town, hospital, or specialty (e.g. Kozhikode, 3 nearest cardiac in Mumbai)...",
-            label_visibility="collapsed"
-        )
-    with c_s_act:
-        st.markdown('<div class="ah-search-dock-btn">', unsafe_allow_html=True)
-        if st.button("Scan Radar ⚡", key="btn_scan_radar_cta", use_container_width=True, type="primary"):
-            st.rerun()
-        st.markdown('</div>', unsafe_allow_html=True)
-
-elif search_style == "Spotlight Command Bar":
-    prompt = st.text_input(
-        "Search any place or medical requirement",
-        value=prompt_val if prompt_val else "",
-        placeholder="Type location or query (e.g. '3 nearest cardiac in Mumbai', 'Kozhikode', 'Aluva')...",
-        label_visibility="collapsed"
-    )
-
-else:  # Minimalist Aerodynamic Pill
-    st.markdown('<div class="search-style-pill">', unsafe_allow_html=True)
-    prompt = st.text_input(
-        "Search any place or medical requirement",
-        value=prompt_val if prompt_val else "",
-        placeholder="Enter location or medical query (e.g. Kozhikode, Mumbai, Pantheerankavu)...",
-        label_visibility="collapsed"
-    )
-    st.markdown('</div>', unsafe_allow_html=True)
-
-# Instant Query Suggestion Chips
-q_lbl, q1, q2, q3, q4 = st.columns([0.8, 1.3, 1.3, 1.9, 1.7], gap="small")
-q_lbl.markdown('<div style="font-size:0.70rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.04em; padding-top:6px;">Quick:</div>', unsafe_allow_html=True)
-if q1.button("📍 Kozhikode", key="chip_kozhikode", use_container_width=True):
-    st.session_state["chosen_suggestion"] = "Kozhikode"
-    st.rerun()
-if q2.button("📍 Mumbai", key="chip_mumbai", use_container_width=True):
-    st.session_state["chosen_suggestion"] = "Mumbai"
-    st.rerun()
-if q3.button("🚨 Emergency near Aluva", key="chip_aluva", use_container_width=True):
-    st.session_state["chosen_suggestion"] = "Aluva"
-    st.rerun()
-if q4.button("❤️ Cardiac Specialists", key="chip_cardiac", use_container_width=True):
-    st.session_state["chosen_suggestion"] = "Kochi"
-    st.rerun()
-
+prompt = st.text_input(
+    "Search any place or medical requirement",
+    value=prompt_val if prompt_val else "",
+    placeholder="Search town, hospital, or specialty (e.g. Kozhikode, 3 nearest cardiac in Mumbai, Aluva)...",
+    label_visibility="collapsed"
+)
 parsed = parse_prompt(prompt) if prompt else {}
 
 # Quick Category Filter Pills (Professional Clean Taxonomy)

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="hospifind_brand.png" alt="HospiFind Logo" width="360" />
+</p>
+
 # HospiFind 🩺
 
 A high-performance geospatial hospital search engine over **real healthcare facilities across India**, powered by a from-scratch **2D Metric Ball Tree** (Haversine great-circle distance metric), in-traversal predicate pushdown, interactive clustered maps, multi-tier location resolution, and formal brute-force correctness verification.

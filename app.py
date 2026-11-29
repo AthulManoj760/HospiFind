@@ -6,7 +6,7 @@ Requires: india_hospitals_real.csv (generate with: python ingest_real_data.py).
 Data: © OpenStreetMap contributors, licensed ODbL 1.0.
 """
 
-import math, csv, os, time, re, heapq
+import math, csv, os, time, re, heapq, base64
 import streamlit as st
 import folium
 from branca.element import Element
@@ -287,9 +287,21 @@ def parse_prompt(text):
     res["emergency"] = any(w in t for w in ["emergency", "er ", "24x7", "24/7"])
     return res
 
+# ── Brand Assets & Logo ────────────────────────────────────────────────────────
+
+def load_logo_base64():
+    for c in ["hospifind_brand.png", "HospiFind Logo", "hospifind_logo.png"]:
+        if os.path.exists(c):
+            with open(c, "rb") as f:
+                return base64.b64encode(f.read()).decode("utf-8")
+    return ""
+
+LOGO_B64 = load_logo_base64()
+ICON_FILE = "hospifind_icon.png" if os.path.exists("hospifind_icon.png") else ("HospiFind Logo" if os.path.exists("HospiFind Logo") else ":hospital:")
+
 # ── Page setup & Apple Health Dark Theme ──────────────────────────────────────
 
-st.set_page_config(page_title="HospiFind · Spatial Healthcare Radar", page_icon=":hospital:", layout="wide")
+st.set_page_config(page_title="HospiFind · Spatial Healthcare Radar", page_icon=ICON_FILE, layout="wide")
 
 st.markdown("""
 <style>
@@ -372,6 +384,14 @@ h1, h2, h3, h4 {
     display: flex;
     align-items: center;
     gap: 16px;
+}
+
+.ah-brand-logo {
+    height: 52px;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 14px rgba(255, 55, 95, 0.45));
+    flex-shrink: 0;
 }
 
 .ah-icon-badge {
@@ -780,6 +800,10 @@ div[data-testid="stLinkButton"] > a:hover {
         gap: 12px !important;
     }
 
+    .ah-brand-logo {
+        height: 40px !important;
+    }
+
     .ah-icon-badge {
         width: 42px !important;
         height: 42px !important;
@@ -919,16 +943,12 @@ div[data-testid="stLinkButton"] > a:hover {
 </style>
 """, unsafe_allow_html=True)
 
-# ── Header & Masthead (Vector SF Symbol ECG Wave) ─────────────────────────────
+# ── Header & Masthead (HospiFind Pulse Waveform Brand) ─────────────────────────
 
-st.markdown("""
+st.markdown(f"""
 <div class="ah-mast">
   <div class="ah-brand-group">
-    <div class="ah-icon-badge">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-      </svg>
-    </div>
+    <img src="data:image/png;base64,{LOGO_B64}" class="ah-brand-logo" alt="HospiFind Logo" />
     <div>
       <h1 class="ah-title">HospiFind</h1>
       <div class="ah-subtitle">Spatial Healthcare Radar &nbsp;·&nbsp; Ball Tree Geodesic Engine</div>
@@ -989,8 +1009,16 @@ elif selected_pill == "Oncology":
 # ── Sidebar Console Controls ──────────────────────────────────────────────────
 
 with st.sidebar:
-    st.markdown("### Radar Controls")
+    st.markdown(f"""
+    <div style="text-align: center; padding: 4px 0 12px 0;">
+      <img src="data:image/png;base64,{LOGO_B64}" style="width: 140px; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 4px 14px rgba(255, 55, 95, 0.45));" alt="HospiFind Logo" />
+      <div style="font-weight: 700; font-size: 1.05rem; color: #FFFFFF; margin-top: 8px; letter-spacing: -0.01em;">HospiFind Console</div>
+      <div style="font-size: 0.70rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;">Geodesic Spatial Radar</div>
+    </div>
+    """, unsafe_allow_html=True)
     st.divider()
+
+    st.markdown("### Radar Controls")
 
     origin_type = st.radio(
         "Origin Mode",
@@ -1149,16 +1177,12 @@ with st.spinner(f"Loading {CSV_FILE} and calibrating Ball Tree..."):
     tree, all_hospitals, build_s = load_and_build(CSV_FILE, leaf_size)
 TOTAL = len(all_hospitals)
 
-# ── Standby State (Vector SVG Graphics) ───────────────────────────────────────
+# ── Standby State (HospiFind Brand Graphic) ───────────────────────────────────
 
 if qlat is None or qlon is None:
     st.markdown(f"""
 <div class="ah-standby">
-  <div class="ah-standby-icon">
-    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
-    </svg>
-  </div>
+  <img src="data:image/png;base64,{LOGO_B64}" style="width: 200px; height: auto; margin: 0 auto 20px auto; display: block; filter: drop-shadow(0 8px 24px rgba(255, 55, 95, 0.5));" alt="HospiFind Logo" />
   <h2 style="margin: 0 0 10px 0; font-size: 1.6rem; letter-spacing: -0.02em;">Ready to Search Healthcare Facilities</h2>
   <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px;">
     Enter any town, locality, or landmark in the search field above, or select your location in the sidebar to scan <b>52,100 verified hospitals</b> across India with sub-millisecond geodesic precision.
@@ -1393,15 +1417,7 @@ with tab_radar:
         if not results:
             st.markdown(f"""
             <div class="ah-card" style="text-align: center; padding: 48px 20px; height: {MAP_HEIGHT}px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-              <div style="margin-bottom: 12px; color: var(--text-tertiary);">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="22" y1="12" x2="18" y2="12"></line>
-                  <line x1="6" y1="12" x2="2" y2="12"></line>
-                  <line x1="12" y1="6" x2="12" y2="2"></line>
-                  <line x1="12" y1="22" x2="12" y2="18"></line>
-                </svg>
-              </div>
+              <img src="data:image/png;base64,{LOGO_B64}" style="width: 140px; height: auto; opacity: 0.75; margin-bottom: 16px; filter: drop-shadow(0 4px 14px rgba(255, 55, 95, 0.35));" alt="HospiFind" />
               <b style="color: var(--text-primary); font-size: 1.1rem;">No Facilities Found</b>
               <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 8px; max-width: 280px;">
                 Try expanding your search radius or disabling filters like Emergency Dept Only.

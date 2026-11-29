@@ -537,18 +537,25 @@ div[data-testid="stMetric"] {
     padding: 16px 18px 14px !important;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
     transition: transform 0.15s ease;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    height: 100% !important;
 }
 
 div[data-testid="stMetric"]:hover {
     border-color: var(--border-highlight) !important;
 }
 
-div[data-testid="stMetric"] label {
+div[data-testid="stMetric"] label,
+div[data-testid="stMetricLabel"] label,
+div[data-testid="stMetricLabel"] p {
     font-size: 0.72rem !important;
     font-weight: 700 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.05em !important;
     color: var(--text-secondary) !important;
+    margin: 0 !important;
 }
 
 div[data-testid="stMetricValue"] {
@@ -881,29 +888,107 @@ div[data-testid="stLinkButton"] > a:hover {
         flex-shrink: 0 !important;
     }
 
-    /* Top metrics row on mobile: compact horizontal glance bar */
-    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
-        margin-bottom: 12px !important;
-    }
-    div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]) > div[data-testid="column"] {
-        flex: 1 1 0 !important;
-        min-width: 0 !important;
-    }
+    /* ── Metric Layout Systems on Mobile ── */
+
+    /* Universal Metric Tile Alignment on Mobile */
     div[data-testid="stMetric"] {
-        padding: 10px 8px !important;
+        padding: 12px 6px !important;
         border-radius: 12px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
         text-align: center !important;
+        min-height: 76px !important;
+        height: 100% !important;
+        box-sizing: border-box !important;
     }
-    div[data-testid="stMetric"] label {
+    div[data-testid="stMetric"] > div {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+    div[data-testid="stMetricLabel"] {
+        min-height: 24px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        width: 100% !important;
+        margin-bottom: 2px !important;
+    }
+    div[data-testid="stMetricLabel"] label,
+    div[data-testid="stMetricLabel"] p {
         font-size: 0.62rem !important;
-        letter-spacing: 0.02em !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.03em !important;
+        text-transform: uppercase !important;
+        text-align: center !important;
+        width: 100% !important;
+        line-height: 1.15 !important;
+        word-break: break-word !important;
+        margin: 0 !important;
     }
     div[data-testid="stMetricValue"] {
-        font-size: 1.25rem !important;
+        font-size: 1.22rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.01em !important;
+        text-align: center !important;
+        width: 100% !important;
+        line-height: 1.15 !important;
+    }
+    div[data-testid="stMetricDelta"] {
+        font-size: 0.65rem !important;
+        display: flex !important;
+        justify-content: center !important;
+        text-align: center !important;
+        width: 100% !important;
+        margin-top: 2px !important;
+    }
+
+    /* 3-Column Metric Glance Rows (Tab 1 Summary & Tab 2 Query Benchmarks) */
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(3):last-child) {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 6px !important;
+        width: 100% !important;
+        margin-bottom: 10px !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(3):last-child) > div[data-testid="column"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: unset !important;
+    }
+
+    /* 5-Column Metric Architecture Row (Tab 2: Metric Ball Tree Architecture) */
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(5)) {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin-bottom: 10px !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(5)) > div[data-testid="column"] {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: unset !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(5)) > div[data-testid="column"]:last-child {
+        grid-column: span 2 !important;
+    }
+
+    /* 2-Column Validation Block (Tab 2: Ground-Truth Validation) */
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(2):last-child):has(div[data-testid="stMetric"]) {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(2):last-child):has(div[data-testid="stMetric"]) > div[data-testid="column"] {
+        width: 100% !important;
+        min-width: 100% !important;
     }
 
     /* Map height on mobile screens */

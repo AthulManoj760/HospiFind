@@ -717,7 +717,7 @@ div[data-testid="stTextInput"] input {
     outline: none !important;
     height: 100% !important;
     width: 100% !important;
-    padding: 0 0 0 36px !important;
+    padding: 0 145px 0 36px !important;
     margin: 0 !important;
     color: #FFFFFF !important;
     font-size: 1.02rem !important;
@@ -732,6 +732,41 @@ div[data-testid="stTextInput"] input {
 
 div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230A84FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
+}
+
+/* Properly Aligned Streamlit Enter-To-Search Helper Badge */
+div[data-testid="InputInstructions"] {
+    position: absolute !important;
+    top: 50% !important;
+    bottom: auto !important;
+    transform: translateY(-50%) !important;
+    right: 14px !important;
+    margin: 0 !important;
+    padding: 4px 10px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 8px !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    color: var(--text-secondary) !important;
+    letter-spacing: 0.02em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+    z-index: 4 !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+
+div[data-testid="InputInstructions"] span {
+    color: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
 }
 
 /* Search Console Header Mast */
@@ -1304,8 +1339,13 @@ div[data-testid="stVerticalBlockBorderWrapper"] a[data-testid="baseLinkButton-pr
     }
     div[data-testid="stTextInput"] input {
         font-size: 16px !important;
-        padding: 0 0 0 34px !important;
+        padding: 0 115px 0 34px !important;
         line-height: 48px !important;
+    }
+    div[data-testid="InputInstructions"] {
+        font-size: 0.66rem !important;
+        padding: 3px 8px !important;
+        right: 10px !important;
     }
 
     /* Specialty pills horizontal touch scroll */
@@ -1541,7 +1581,6 @@ st.markdown("""
     <span class="ah-search-mast-title">Spatial Radar Intelligence</span>
     <span class="ah-search-mast-badge">52,100 Facilities</span>
   </div>
-  <div class="ah-search-mast-hint">Press ↵ Enter to Scan</div>
 </div>
 """, unsafe_allow_html=True)
 

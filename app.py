@@ -837,6 +837,65 @@ div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within input {
     margin-top: 4px;
 }
 
+/* ── Apple Health Validation Grid (Tab 2: Ground-Truth Verification) ── */
+.ah-val-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin: 8px 0 16px 0 !important;
+    box-sizing: border-box !important;
+}
+
+.ah-val-card {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: 16px !important;
+    padding: 16px 14px !important;
+    text-align: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 82px !important;
+    box-sizing: border-box !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
+    transition: transform 0.15s ease, border-color 0.15s ease !important;
+}
+
+.ah-val-card:hover {
+    border-color: var(--border-highlight) !important;
+    transform: translateY(-1px) !important;
+}
+
+.ah-val-label {
+    font-size: 0.70rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: var(--text-secondary) !important;
+    margin-bottom: 4px !important;
+    line-height: 1.2 !important;
+}
+
+.ah-val-value {
+    font-size: 1.30rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.2 !important;
+    margin-bottom: 2px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+}
+
+.ah-val-sub {
+    font-size: 0.70rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+}
+
 /* Apple Metric Tile */
 div[data-testid="stMetric"] {
     background: var(--bg-card) !important;
@@ -1332,16 +1391,28 @@ div[data-testid="stVerticalBlockBorderWrapper"] a[data-testid="baseLinkButton-pr
         grid-column: span 2 !important;
     }
 
-    /* 2-Column Validation Block (Tab 2: Ground-Truth Validation) */
-    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(2):last-child):has(div[data-testid="stMetric"]) {
-        display: flex !important;
-        flex-direction: column !important;
+    /* 2-Column Validation Grid (Tab 2: Ground-Truth Validation) on Mobile */
+    .ah-val-grid {
+        grid-template-columns: 1fr 1fr !important;
         gap: 8px !important;
-        width: 100% !important;
+        margin: 6px 0 12px 0 !important;
     }
-    div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"]:nth-child(2):last-child):has(div[data-testid="stMetric"]) > div[data-testid="column"] {
-        width: 100% !important;
-        min-width: 100% !important;
+    .ah-val-card {
+        padding: 12px 6px !important;
+        min-height: 76px !important;
+        border-radius: 12px !important;
+    }
+    .ah-val-label {
+        font-size: 0.62rem !important;
+        letter-spacing: 0.03em !important;
+        margin-bottom: 2px !important;
+    }
+    .ah-val-value {
+        font-size: 1.15rem !important;
+        gap: 4px !important;
+    }
+    .ah-val-sub {
+        font-size: 0.62rem !important;
     }
 
     /* Map height on mobile screens */
@@ -2059,16 +2130,45 @@ with tab_engine:
     st.markdown("### Ground-Truth Accuracy Validation")
     st.caption("Verifying 100% mathematical precision: Every candidate produced by the Ball Tree is checked against an unpruned linear scan.")
     
-    v1, v2 = st.columns([1, 2])
-    status_label = "PASS — 100% Precision Match" if matches else "FAIL — Discrepancy Detected"
-    status_color = "var(--system-green)" if matches else "var(--system-red)"
-    v1.markdown(f"""
-    <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; text-align: center;">
-      <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; margin-bottom: 4px;">Validation Outcome</div>
-      <div style="font-size: 1.15rem; font-weight: 800; color: {status_color};">{status_label}</div>
+    if matches:
+        val_status_html = """
+        <span style="color: var(--system-green); display: inline-flex; align-items: center; gap: 5px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          PASS · 100%
+        </span>
+        """
+        val_sub = '<span style="color: var(--system-green);">Exact Precision Match</span>'
+        overlap_sub = '<span style="color: var(--system-green);">Zero Discrepancies</span>'
+    else:
+        val_status_html = """
+        <span style="color: var(--system-red); display: inline-flex; align-items: center; gap: 5px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+          FAIL
+        </span>
+        """
+        val_sub = '<span style="color: var(--system-red);">Discrepancy Detected</span>'
+        overlap_sub = '<span style="color: var(--system-red);">Precision Variance</span>'
+
+    st.markdown(f"""
+    <div class="ah-val-grid">
+      <div class="ah-val-card">
+        <div class="ah-val-label">Validation Outcome</div>
+        <div class="ah-val-value">{val_status_html}</div>
+        <div class="ah-val-sub">{val_sub}</div>
+      </div>
+      <div class="ah-val-card">
+        <div class="ah-val-label">Overlap with Ground Truth</div>
+        <div class="ah-val-value" style="color: #FFFFFF;">{match_pct:.1f}%</div>
+        <div class="ah-val-sub">{overlap_sub}</div>
+      </div>
     </div>
     """, unsafe_allow_html=True)
-    v2.metric("Overlap with Ground Truth", f"{match_pct:.1f}%")
 
     st.write("")
     st.markdown("### Metric Ball Tree Architecture")

@@ -434,6 +434,32 @@ LOCAL_PLACES = {
     "Powai": (19.1176, 72.9060),
     "Juhu": (19.0988, 72.8264),
     "Dadar": (19.0178, 72.8478),
+    # Wayanad & North Kerala hubs
+    "Sulthan Bathery": (11.6587, 76.2638),
+    "Sulthan's Bathery": (11.6587, 76.2638),
+    "Sultan Bathery": (11.6587, 76.2638),
+    "Sultan Batheri": (11.6587, 76.2638),
+    "Sulthan Batheri": (11.6587, 76.2638),
+    "Kalpetta": (11.6083, 76.0827),
+    "Mananthavady": (11.8022, 76.0028),
+    "Vythiri": (11.5510, 76.0392),
+    "Meppadi": (11.5504, 76.1264),
+    "Kottakkal": (10.9995, 75.9996),
+    "Thalassery": (11.7491, 75.4890),
+    "Payyanur": (12.1023, 75.2017),
+    "Kanhangad": (12.3087, 75.0865),
+    "Changanassery": (9.4447, 76.5414),
+    "Thiruvalla": (9.3835, 76.5741),
+    "Adoor": (9.1530, 76.7356),
+    "Kayamkulam": (9.1724, 76.5011),
+    "Muvattupuzha": (9.9894, 76.5790),
+    "Angamaly": (10.1960, 76.3860),
+    "Perumbavoor": (10.1118, 76.4746),
+    "Kothamangalam": (10.0652, 76.6291),
+    "Chalakudy": (10.3070, 76.3330),
+    "Guruvayur": (10.5946, 76.0419),
+    "Kunnamkulam": (10.6517, 76.0694),
+    "Kodungallur": (10.2277, 76.1971),
 }
 
 # Build flat normalized lookup table
@@ -476,7 +502,37 @@ HISTORICAL_ALIASES = {
     "maharashtra": (19.0760, 72.8777),
     "delhi": (28.6139, 77.2090),
     "goa": (15.4909, 73.8278),
+    "sulthan bathery": (11.6587, 76.2638),
+    "sultan bathery": (11.6587, 76.2638),
+    "sultan batheri": (11.6587, 76.2638),
+    "sulthan batheri": (11.6587, 76.2638),
+    "sultan battery": (11.6587, 76.2638),
+    "bathery": (11.6587, 76.2638),
 }
 for name, coords in HISTORICAL_ALIASES.items():
     ALL_DISTRICTS[name] = coords
     ALL_DISTRICTS[name.title()] = coords
+
+# Dynamic indexing of real hospital registry towns
+import os
+_CSV_PATH = os.path.join(os.path.dirname(__file__), "india_hospitals_real.csv")
+if os.path.exists(_CSV_PATH):
+    try:
+        import pandas as _pd
+        _df = _pd.read_csv(_CSV_PATH, usecols=["city", "latitude", "longitude"]).dropna()
+        _grouped = _df.groupby("city")[["latitude", "longitude"]].mean()
+        for _c_name, _row in _grouped.iterrows():
+            _c_str = str(_c_name).strip()
+            if len(_c_str) >= 3:
+                _pt = (float(_row["latitude"]), float(_row["longitude"]))
+                ALL_DISTRICTS[_c_str] = _pt
+                ALL_DISTRICTS[_c_str.lower()] = _pt
+                if "'" in _c_str:
+                    _clean = _c_str.replace("'", "").replace("  ", " ").strip()
+                    ALL_DISTRICTS[_clean] = _pt
+                    ALL_DISTRICTS[_clean.lower()] = _pt
+                    _no_s = _c_str.replace("'s", "").strip()
+                    ALL_DISTRICTS[_no_s] = _pt
+                    ALL_DISTRICTS[_no_s.lower()] = _pt
+    except Exception:
+        pass

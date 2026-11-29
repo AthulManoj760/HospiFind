@@ -202,11 +202,16 @@ SPEC_KEYWORDS = {
 }
 
 def get_place_suggestions(place_query, n=4):
-    """Returns top close spelling matches or nearby alternative healthcare hubs."""
+    """Returns places sharing high letter and token similarity with the searched place."""
     if not place_query:
         return []
-    import difflib
+    import difflib, re
     q = place_query.strip().lower()
+    q_clean = re.sub(r"[^a-z0-9\s]", "", q)
+    q_words = [w for w in q_clean.split() if w not in ("hospital", "hospitals", "near", "in", "at", "around", "emergency")]
+    if not q_words:
+        q_words = q_clean.split()
+
     candidates = {}
     for k in ALL_DISTRICTS.keys():
         if len(k) >= 3 and "(" not in k and not k.isupper():
@@ -214,28 +219,55 @@ def get_place_suggestions(place_query, n=4):
             if title_name not in candidates:
                 candidates[title_name] = k.lower()
 
-    # 1. Prefix matches (e.g. "kozh" -> "Kozhikode")
-    prefix_matches = [name for name, lower in candidates.items() if lower.startswith(q) or q.startswith(lower)]
+    scored = []
+    for title_name, c_lower in candidates.items():
+        if c_lower == q:
+            continue
+        c_clean = re.sub(r"[^a-z0-9\s]", "", c_lower)
+        c_words = c_clean.split()
+        
+        # 1. Full string sequence matcher
+        full_ratio = difflib.SequenceMatcher(None, q_clean, c_clean).ratio()
+        
+        # 2. Token / word level matching (e.g. "sultan" matches "sulthan", "batheri" matches "bathery")
+        token_score = 0.0
+        if q_words and c_words:
+            scores = [max((difflib.SequenceMatcher(None, qw, cw).ratio() for cw in c_words), default=0.0) for qw in q_words]
+            token_score = sum(scores) / len(scores)
+            
+        # 3. Substring / Prefix match bonus
+        bonus = 0.0
+        if c_clean.startswith(q_clean) or q_clean.startswith(c_clean):
+            bonus += 0.25
+        elif any(cw.startswith(qw) for qw in q_words for cw in c_words):
+            bonus += 0.15
+        elif q_clean in c_clean or c_clean in q_clean:
+            bonus += 0.20
+            
+        # 4. Letter overlap (Jaccard similarity on unique characters)
+        set_q = set(q_clean.replace(" ", ""))
+        set_c = set(c_clean.replace(" ", ""))
+        char_jaccard = len(set_q & set_c) / max(len(set_q | set_c), 1)
+        
+        composite_score = max(full_ratio, token_score) * 0.70 + full_ratio * 0.15 + char_jaccard * 0.15 + bonus
+        
+        # Require strong letter-similarity (cutoff >= 0.52) so unrelated places are never suggested
+        if composite_score >= 0.52:
+            scored.append((composite_score, title_name))
 
-    # 2. Fuzzy spelling distance matches (handles typos like "kozhikde", "bngalore", "trissur")
-    fuzzy_matches = difflib.get_close_matches(place_query.title(), list(candidates.keys()), n=n * 2, cutoff=0.45)
-
-    combined = []
-    for item in prefix_matches + fuzzy_matches:
-        if item not in combined and item.lower() != q:
-            combined.append(item)
-        if len(combined) >= n:
+    scored.sort(key=lambda x: x[0], reverse=True)
+    
+    seen = set()
+    results = []
+    for score, name in scored:
+        clean = re.sub(r"['’]s?", "", name).strip().lower()
+        if clean not in seen:
+            seen.add(clean)
+            results.append(name)
+        if len(results) >= n:
             break
 
-    # Fallback to major prominent healthcare centers if no close matches
-    if not combined:
-        for fallback in ["Kozhikode", "Kochi", "Thiruvananthapuram", "Bengaluru", "Mumbai", "Delhi", "Chennai"]:
-            if fallback.lower() != q and fallback not in combined:
-                combined.append(fallback)
-            if len(combined) >= 3:
-                break
-
-    return combined[:n]
+    return results
 
 def resolve_place(place_name):
     if not place_name:
@@ -1301,18 +1333,10 @@ if not os.path.exists(CSV_FILE):
 # Handle click from alternative suggestions
 if "chosen_suggestion" in st.session_state:
     chosen_place = st.session_state.pop("chosen_suggestion")
-    match = resolve_place(chosen_place)
-    if match:
-        city_m, (qlat_m, qlon_m) = match
-        parsed = {
-            "city": city_m, "qlat": qlat_m, "qlon": qlon_m, "radius": 15.0, "k": 5, "spec": None,
-            "emergency": False, "mode": "range", "unresolved_place": None, "suggestions": []
-        }
-        prompt_val = city_m
-    else:
-        prompt_val = chosen_place
-else:
-    prompt_val = None
+    st.session_state["search_query_input"] = chosen_place
+
+if "search_query_input" not in st.session_state:
+    st.session_state["search_query_input"] = ""
 
 st.markdown("""
 <div class="ah-search-mast">
@@ -1327,8 +1351,8 @@ st.markdown("""
 
 prompt = st.text_input(
     "Search any place or medical requirement",
-    value=prompt_val if prompt_val else "",
-    placeholder="Search town, hospital, or specialty (e.g. Kozhikode, 3 nearest cardiac in Mumbai, Aluva)...",
+    key="search_query_input",
+    placeholder="Search town, hospital, or specialty (e.g. Sulthan Bathery, Kozhikode, 3 nearest cardiac in Mumbai)...",
     label_visibility="collapsed"
 )
 parsed = parse_prompt(prompt) if prompt else {}
@@ -1387,6 +1411,7 @@ if unresolved:
         for s_idx, s_val in enumerate(suggestions):
             if s_cols[s_idx].button(f"📍 {s_val}", key=f"top_sug_{s_idx}_{s_val}", use_container_width=True):
                 st.session_state["chosen_suggestion"] = s_val
+                st.session_state["search_query_input"] = s_val
                 st.rerun()
 
 # ── Sidebar Console Controls ──────────────────────────────────────────────────
@@ -1448,6 +1473,7 @@ with st.sidebar:
                     for s_i, s_val in enumerate(side_sugs):
                         if st.button(f"📍 {s_val}", key=f"side_sug_{s_i}_{s_val}", use_container_width=True):
                             st.session_state["chosen_suggestion"] = s_val
+                            st.session_state["search_query_input"] = s_val
                             st.rerun()
                 qlat, qlon = None, None
                 city = place_input
@@ -1596,6 +1622,7 @@ if qlat is None or qlon is None:
             for s_i, s_name in enumerate(sugs):
                 if s_cols[s_i].button(f"📍 {s_name}", key=f"standby_sug_{s_i}_{s_name}", use_container_width=True):
                     st.session_state["chosen_suggestion"] = s_name
+                    st.session_state["search_query_input"] = s_name
                     st.rerun()
     else:
         st.markdown(f"""

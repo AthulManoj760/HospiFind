@@ -201,6 +201,42 @@ SPEC_KEYWORDS = {
     "gastro": "Gastroenterology", "gastroenterology": "Gastroenterology",
 }
 
+def get_place_suggestions(place_query, n=4):
+    """Returns top close spelling matches or nearby alternative healthcare hubs."""
+    if not place_query:
+        return []
+    import difflib
+    q = place_query.strip().lower()
+    candidates = {}
+    for k in ALL_DISTRICTS.keys():
+        if len(k) >= 3 and "(" not in k and not k.isupper():
+            title_name = k.title()
+            if title_name not in candidates:
+                candidates[title_name] = k.lower()
+
+    # 1. Prefix matches (e.g. "kozh" -> "Kozhikode")
+    prefix_matches = [name for name, lower in candidates.items() if lower.startswith(q) or q.startswith(lower)]
+
+    # 2. Fuzzy spelling distance matches (handles typos like "kozhikde", "bngalore", "trissur")
+    fuzzy_matches = difflib.get_close_matches(place_query.title(), list(candidates.keys()), n=n * 2, cutoff=0.45)
+
+    combined = []
+    for item in prefix_matches + fuzzy_matches:
+        if item not in combined and item.lower() != q:
+            combined.append(item)
+        if len(combined) >= n:
+            break
+
+    # Fallback to major prominent healthcare centers if no close matches
+    if not combined:
+        for fallback in ["Kozhikode", "Kochi", "Thiruvananthapuram", "Bengaluru", "Mumbai", "Delhi", "Chennai"]:
+            if fallback.lower() != q and fallback not in combined:
+                combined.append(fallback)
+            if len(combined) >= 3:
+                break
+
+    return combined[:n]
+
 def resolve_place(place_name):
     if not place_name:
         return None
@@ -216,9 +252,9 @@ def resolve_place(place_name):
             if len(key) >= 4:
                 return key.title(), coords
 
-    # 3. Fuzzy matching for typos (e.g. "pantheerankvu" -> "Pantheerankavu")
+    # 3. Fuzzy matching for minor typos (e.g. "pantheerankvu" -> "Pantheerankavu")
     import difflib
-    close = difflib.get_close_matches(p, ALL_DISTRICTS.keys(), n=1, cutoff=0.72)
+    close = difflib.get_close_matches(p, ALL_DISTRICTS.keys(), n=1, cutoff=0.76)
     if close:
         matched = close[0]
         return matched.title(), ALL_DISTRICTS[matched]
@@ -240,10 +276,12 @@ def resolve_place(place_name):
 
 def parse_prompt(text):
     t = text.lower()
-    res = {"city": None, "qlat": None, "qlon": None, "radius": None, "k": None, "spec": None,
-           "emergency": False, "mode": "range"}
+    res = {
+        "city": None, "qlat": None, "qlon": None, "radius": None, "k": None, "spec": None,
+        "emergency": False, "mode": "range", "unresolved_place": None, "suggestions": []
+    }
     
-    # Check known districts/cities across India
+    # 1. Check known districts/cities across India directly in query
     for key in sorted(ALL_DISTRICTS.keys(), key=len, reverse=True):
         if len(key) >= 4 and re.search(rf"\b{re.escape(key)}\b", t):
             res["city"] = key.title()
@@ -251,6 +289,7 @@ def parse_prompt(text):
             break
             
     # 2. Check preposition patterns if not matched directly
+    cand_unresolved = None
     if not res["city"]:
         patterns = [
             r"(?:in|near|around|at|of)\s+([a-zA-Z\s]{3,30}?)(?:\s+(?:within|\d+|km|emergency|hospital|speciality|best|top)|\s*$)",
@@ -264,14 +303,24 @@ def parse_prompt(text):
                     if match:
                         res["city"], (res["qlat"], res["qlon"]) = match
                         break
+                    else:
+                        cand_unresolved = cand
+                        break
 
-    # 3. Direct place name fallback (if user simply types a place name like "Pantheerankavu")
+    # 3. Direct place name fallback (if user simply types a place name like "Kozhikde")
     if not res["city"]:
         clean_cand = re.sub(r"\b(hospital|hospitals|emergency|nearest|closest|top|\d+|km|within)\b", "", t).strip()
-        if len(clean_cand) >= 3:
+        if len(clean_cand) >= 3 and clean_cand not in SPEC_KEYWORDS:
             match = resolve_place(clean_cand)
             if match:
                 res["city"], (res["qlat"], res["qlon"]) = match
+            else:
+                if not cand_unresolved:
+                    cand_unresolved = clean_cand
+
+    if not res["city"] and cand_unresolved:
+        res["unresolved_place"] = cand_unresolved.title()
+        res["suggestions"] = get_place_suggestions(cand_unresolved)
 
     if m := re.search(r"(\d+(?:\.\d+)?)\s*km", t):
         res["radius"] = float(m.group(1))
@@ -1075,11 +1124,29 @@ DATA_SOURCE = "Real data · © OpenStreetMap contributors (ODbL)"
 if not os.path.exists(CSV_FILE):
     st.error(f"Dataset '{CSV_FILE}' not found. Run 'python ingest_real_data.py' to fetch real hospital data.")
     st.stop()
+    import sys; sys.exit(0)
 
 # ── Natural Language Search Bar ───────────────────────────────────────────────
 
+# Handle click from alternative suggestions
+if "chosen_suggestion" in st.session_state:
+    chosen_place = st.session_state.pop("chosen_suggestion")
+    match = resolve_place(chosen_place)
+    if match:
+        city_m, (qlat_m, qlon_m) = match
+        parsed = {
+            "city": city_m, "qlat": qlat_m, "qlon": qlon_m, "radius": 15.0, "k": 5, "spec": None,
+            "emergency": False, "mode": "range", "unresolved_place": None, "suggestions": []
+        }
+        prompt_val = city_m
+    else:
+        prompt_val = chosen_place
+else:
+    prompt_val = None
+
 prompt = st.text_input(
     "Search any place or medical requirement",
+    value=prompt_val if prompt_val else "",
     placeholder="Enter location or query (e.g. '3 nearest cardiac hospitals near Mumbai', 'Kozhikode', 'Pantheerankavu')...",
     label_visibility="collapsed"
 )
@@ -1113,6 +1180,33 @@ elif selected_pill == "Ophthalmology & ENT":
     parsed["spec"] = "Eye & ENT"
 elif selected_pill == "Oncology":
     parsed["spec"] = "Oncology"
+
+# ── Unresolved Location Alert & Suggestions ────────────────────────────────────
+unresolved = parsed.get("unresolved_place")
+suggestions = parsed.get("suggestions", [])
+if unresolved:
+    st.markdown(f"""
+    <div style="background: rgba(255, 69, 58, 0.12); border: 1px solid rgba(255, 69, 58, 0.35); border-radius: 16px; padding: 14px 18px; margin: 12px 0 14px 0;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF453A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span style="color: #FF453A; font-weight: 700; font-size: 0.94rem; letter-spacing: -0.01em;">Location Not Found · Please check place spelling</span>
+      </div>
+      <div style="color: #EBEBF5; font-size: 0.86rem; line-height: 1.45;">
+        Could not locate <b>"{unresolved}"</b> in our hospital registry. Please enter the correct spelling of the place, or add district/state details (e.g. <i>"{unresolved}, Kerala"</i>).
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+    if suggestions:
+        st.markdown('<div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; margin: 2px 0 8px 2px;">Did you mean one of these alternatives?</div>', unsafe_allow_html=True)
+        s_cols = st.columns(len(suggestions))
+        for s_idx, s_val in enumerate(suggestions):
+            if s_cols[s_idx].button(f"📍 {s_val}", key=f"top_sug_{s_idx}_{s_val}", use_container_width=True):
+                st.session_state["chosen_suggestion"] = s_val
+                st.rerun()
 
 # ── Sidebar Console Controls ──────────────────────────────────────────────────
 
@@ -1156,15 +1250,24 @@ with st.sidebar:
                 </div>
                 """, unsafe_allow_html=True)
             else:
+                side_sugs = get_place_suggestions(place_input.strip(), n=3)
                 st.markdown(f"""
                 <div class="ah-telemetry" style="border-left: 3px solid var(--system-red);">
                   <div class="ah-telemetry-header">
                     <span class="ah-telemetry-label">ORIGIN TARGET</span>
-                    <span class="ah-telemetry-status" style="color: var(--system-red);">NOT RESOLVED</span>
+                    <span class="ah-telemetry-status" style="color: var(--system-red);">SPELLING UNRESOLVED</span>
                   </div>
-                  <div class="ah-telemetry-meta" style="color: var(--system-red);">Could not locate '{place_input}'. Try adding district or state.</div>
+                  <div class="ah-telemetry-meta" style="color: var(--system-red); font-size: 0.78rem; margin-bottom: 6px;">
+                    Could not locate '{place_input}'. Check spelling or select an alternative below:
+                  </div>
                 </div>
                 """, unsafe_allow_html=True)
+                if side_sugs:
+                    st.caption("Did you mean:")
+                    for s_i, s_val in enumerate(side_sugs):
+                        if st.button(f"📍 {s_val}", key=f"side_sug_{s_i}_{s_val}", use_container_width=True):
+                            st.session_state["chosen_suggestion"] = s_val
+                            st.rerun()
                 qlat, qlon = None, None
                 city = place_input
         else:
@@ -1288,22 +1391,49 @@ TOTAL = len(all_hospitals)
 # ── Standby State (HospiFind Brand Graphic) ───────────────────────────────────
 
 if qlat is None or qlon is None:
-    st.markdown(f"""
-<div class="ah-standby">
-  <img src="data:image/png;base64,{LOGO_B64}" style="width: 200px; height: auto; margin: 0 auto 20px auto; display: block; filter: drop-shadow(0 8px 24px rgba(255, 55, 95, 0.5));" alt="HospiFind Logo" />
-  <h2 style="margin: 0 0 10px 0; font-size: 1.6rem; letter-spacing: -0.02em;">Ready to Search Healthcare Facilities</h2>
-  <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px;">
-    Enter any town, locality, or landmark in the search field above, or select your location in the sidebar to scan <b>52,100 verified hospitals</b> across India with sub-millisecond geodesic precision.
-  </p>
-  <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
-    <span class="ah-pill">Hospitals in Kozhikode</span>
-    <span class="ah-pill">Emergency hospitals near Aluva</span>
-    <span class="ah-pill">3 nearest cardiac hospitals in Mumbai</span>
-    <span class="ah-pill">Pantheerankavu, Kerala</span>
-  </div>
-</div>
-""", unsafe_allow_html=True)
+    if parsed.get("unresolved_place"):
+        unres = parsed["unresolved_place"]
+        sugs = parsed.get("suggestions", [])
+        st.markdown(f"""
+        <div class="ah-standby" style="border: 1px solid rgba(255, 69, 58, 0.4); box-shadow: 0 8px 32px rgba(255, 69, 58, 0.15);">
+          <div style="width: 58px; height: 58px; border-radius: 18px; background: rgba(255, 69, 58, 0.15); border: 1px solid rgba(255, 69, 58, 0.35); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--system-red);">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <h2 style="margin: 0 0 8px 0; font-size: 1.55rem; letter-spacing: -0.02em; color: #FFFFFF;">Location Not Found: "{unres}"</h2>
+          <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px;">
+            Please enter the correct spelling of the place, or select one of the suggested destinations below to scan matching healthcare facilities:
+          </p>
+        </div>
+        """, unsafe_allow_html=True)
+        if sugs:
+            st.markdown('<div style="text-align:center; font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.06em; margin: 6px 0 10px 0;">Did you mean one of these alternatives?</div>', unsafe_allow_html=True)
+            s_cols = st.columns(len(sugs))
+            for s_i, s_name in enumerate(sugs):
+                if s_cols[s_i].button(f"📍 {s_name}", key=f"standby_sug_{s_i}_{s_name}", use_container_width=True):
+                    st.session_state["chosen_suggestion"] = s_name
+                    st.rerun()
+    else:
+        st.markdown(f"""
+        <div class="ah-standby">
+          <img src="data:image/png;base64,{LOGO_B64}" style="width: 200px; height: auto; margin: 0 auto 20px auto; display: block; filter: drop-shadow(0 8px 24px rgba(255, 55, 95, 0.5));" alt="HospiFind Logo" />
+          <h2 style="margin: 0 0 10px 0; font-size: 1.6rem; letter-spacing: -0.02em;">Ready to Search Healthcare Facilities</h2>
+          <p style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px;">
+            Enter any town, locality, or landmark in the search field above, or select your location in the sidebar to scan <b>52,100 verified hospitals</b> across India with sub-millisecond geodesic precision.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+            <span class="ah-pill">Hospitals in Kozhikode</span>
+            <span class="ah-pill">Emergency hospitals near Aluva</span>
+            <span class="ah-pill">3 nearest cardiac hospitals in Mumbai</span>
+            <span class="ah-pill">Pantheerankavu, Kerala</span>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
     st.stop()
+    import sys; sys.exit(0)
 
 # ── Reset Focus if Origin Changes ─────────────────────────────────────────────
 
@@ -1568,11 +1698,17 @@ with tab_radar:
     with col_results:
         if not results:
             st.markdown(f"""
-            <div class="ah-card" style="text-align: center; padding: 48px 20px; height: {MAP_HEIGHT}px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-              <img src="data:image/png;base64,{LOGO_B64}" style="width: 140px; height: auto; opacity: 0.75; margin-bottom: 16px; filter: drop-shadow(0 4px 14px rgba(255, 55, 95, 0.35));" alt="HospiFind" />
-              <b style="color: var(--text-primary); font-size: 1.1rem;">No Facilities Found</b>
-              <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 8px; max-width: 280px;">
-                Try expanding your search radius or disabling filters like Emergency Dept Only.
+            <div class="ah-card" style="text-align: center; padding: 36px 20px; height: {MAP_HEIGHT}px; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid var(--border-subtle); border-radius: 18px;">
+              <img src="data:image/png;base64,{LOGO_B64}" style="width: 130px; height: auto; opacity: 0.75; margin-bottom: 14px; filter: drop-shadow(0 4px 14px rgba(255, 55, 95, 0.35));" alt="HospiFind" />
+              <b style="color: var(--text-primary); font-size: 1.15rem; margin-bottom: 6px;">No Facilities Matching Criteria</b>
+              <div style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 16px; max-width: 320px; line-height: 1.45;">
+                No hospitals matched within <b>{radius:.0f} km</b> of <b>{city}</b> with the current filters.
+              </div>
+              <div style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px 16px; max-width: 320px; text-align: left; font-size: 0.82rem; color: #8E8E93; line-height: 1.5;">
+                <b style="color: #FFFFFF;">Suggested Alternatives:</b><br>
+                • Expand search radius in the sidebar (e.g. 25–50 km)<br>
+                • Switch Speciality to <b>All</b> or <b>Multi-speciality</b><br>
+                • Disable <i>24/7 Emergency Only</i> filter
               </div>
             </div>
             """, unsafe_allow_html=True)

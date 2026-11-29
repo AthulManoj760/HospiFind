@@ -457,3 +457,26 @@ for state, districts in DISTRICTS_BY_STATE.items():
 for name, coords in LOCAL_PLACES.items():
     ALL_DISTRICTS[name] = coords
     ALL_DISTRICTS[name.lower()] = coords
+
+# Common historical names and state hub fallbacks
+HISTORICAL_ALIASES = {
+    "bombay": (19.0760, 72.8777),
+    "calcutta": (22.5726, 88.3639),
+    "madras": (13.0827, 80.2707),
+    "cochin": (9.9312, 76.2673),
+    "calicut": (11.2588, 75.7804),
+    "trivandrum": (8.5241, 76.9366),
+    "poona": (18.5204, 73.8567),
+    "baroda": (22.3072, 73.1812),
+    "varanasi": (25.3176, 82.9739),
+    "benares": (25.3176, 82.9739),
+    "kerala": (9.9816, 76.2999),
+    "karnataka": (12.9716, 77.5946),
+    "tamil nadu": (13.0827, 80.2707),
+    "maharashtra": (19.0760, 72.8777),
+    "delhi": (28.6139, 77.2090),
+    "goa": (15.4909, 73.8278),
+}
+for name, coords in HISTORICAL_ALIASES.items():
+    ALL_DISTRICTS[name] = coords
+    ALL_DISTRICTS[name.title()] = coords

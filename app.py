@@ -658,45 +658,56 @@ div[data-testid="stTextInput"] {
     padding: 0 !important;
 }
 
-/* Reset outer containers so no double borders or nested shadows appear */
-div[data-testid="stTextInput"] > div,
-div[data-testid="stTextInput"] > div > div {
+/* Reset outer wrapper */
+div[data-testid="stTextInput"] > div {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
+    position: relative !important;
 }
 
-/* The Single, Unified Search Box on BaseWeb input container */
-div[data-testid="stTextInput"] div[data-baseweb="input"] {
-    background: var(--bg-card) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
+/* The Single, Unified Search Box Container */
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"],
+div[data-testid="stTextInput"] div[data-baseweb="input"],
+div[data-testid="stTextInput"] > div > div:has(input),
+div[data-testid="stTextInput"] div:has(> input) {
+    background: #1C1C1E !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
     border-radius: 18px !important;
     height: 54px !important;
     min-height: 54px !important;
     max-height: 54px !important;
-    padding: 0 20px !important;
+    padding: 0 18px !important;
     display: flex !important;
     align-items: center !important;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    position: relative !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
     transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
     box-sizing: border-box !important;
 }
 
-div[data-testid="stTextInput"] div[data-baseweb="input"]:hover {
-    border-color: rgba(255, 255, 255, 0.26) !important;
-    background: #222226 !important;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-}
-
-div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
-    border-color: var(--system-blue) !important;
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:hover,
+div[data-testid="stTextInput"] div[data-baseweb="input"]:hover,
+div[data-testid="stTextInput"] > div > div:has(input):hover,
+div[data-testid="stTextInput"] div:has(> input):hover {
+    border-color: rgba(255, 255, 255, 0.35) !important;
     background: #242428 !important;
-    box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.3), 0 10px 36px rgba(0, 0, 0, 0.65) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 
-/* Strip inner base-input styling */
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:focus-within,
+div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within,
+div[data-testid="stTextInput"] > div > div:has(input):focus-within,
+div[data-testid="stTextInput"] div:has(> input):focus-within,
+div[data-testid="stTextInput"]:focus-within div[data-testid="stTextInputRootElement"] {
+    border-color: var(--system-blue) !important;
+    background: #26262B !important;
+    box-shadow: 0 0 0 3.5px rgba(10, 132, 255, 0.32), 0 10px 38px rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Strip inner base-input styling if present */
 div[data-testid="stTextInput"] div[data-baseweb="base-input"] {
     background: transparent !important;
     border: none !important;
@@ -709,7 +720,7 @@ div[data-testid="stTextInput"] div[data-baseweb="base-input"] {
     margin: 0 !important;
 }
 
-/* Seamless text input inside BaseWeb container */
+/* Seamless text input inside container */
 div[data-testid="stTextInput"] input {
     background: transparent !important;
     border: none !important;
@@ -730,6 +741,7 @@ div[data-testid="stTextInput"] input {
     box-sizing: border-box !important;
 }
 
+div[data-testid="stTextInput"]:focus-within input,
 div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230A84FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") !important;
 }
@@ -1331,7 +1343,10 @@ div[data-testid="stVerticalBlockBorderWrapper"] a[data-testid="baseLinkButton-pr
     }
 
     /* Search input iOS zoom prevention (16px text) */
-    div[data-testid="stTextInput"] div[data-baseweb="input"] {
+    div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"],
+    div[data-testid="stTextInput"] div[data-baseweb="input"],
+    div[data-testid="stTextInput"] > div > div:has(input),
+    div[data-testid="stTextInput"] div:has(> input) {
         height: 48px !important;
         min-height: 48px !important;
         border-radius: 14px !important;

@@ -781,6 +781,30 @@ div[data-testid="InputInstructions"] span {
     font-weight: inherit !important;
 }
 
+/* Sidebar-Specific Text Input (Prevent placeholder truncation) */
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"],
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] div[data-baseweb="input"],
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] > div > div:has(input),
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] div:has(> input) {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    border-radius: 12px !important;
+    padding: 0 12px !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
+    padding: 0 12px 0 32px !important;
+    font-size: 0.90rem !important;
+    line-height: 44px !important;
+    background-size: 16px 16px !important;
+    background-position: 8px center !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="InputInstructions"] {
+    display: none !important;
+}
+
 /* Search Console Header Mast */
 .ah-search-mast {
     display: flex;

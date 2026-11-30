@@ -757,6 +757,18 @@ HISTORICAL_ALIASES = {
     "varkala": (8.7379, 76.7163),
     "kovalam": (8.4004, 76.9787),
     "vizhinjam": (8.3804, 76.9961),
+
+    # Wayanad & Regional Centroids
+    "sulthan bathery": (11.6587, 76.2638),
+    "sultan bathery": (11.6587, 76.2638),
+    "sulthan batheri": (11.6587, 76.2638),
+    "sultan batheri": (11.6587, 76.2638),
+    "bathery": (11.6587, 76.2638),
+    "batheri": (11.6587, 76.2638),
+    "kalpetta": (11.6050, 76.0830),
+    "mananthavady": (11.8025, 76.0034),
+    "meppadi": (11.5516, 76.1264),
+    "vythiri": (11.5513, 76.0416),
 }
 for name, coords in HISTORICAL_ALIASES.items():
     ALL_DISTRICTS[name] = coords

@@ -1562,7 +1562,6 @@ DATA_SOURCE = "Real data · © OpenStreetMap contributors (ODbL)"
 if not os.path.exists(CSV_FILE):
     st.error(f"Dataset '{CSV_FILE}' not found. Run 'python ingest_real_data.py' to fetch real hospital data.")
     st.stop()
-    import sys; sys.exit(0)
 
 # ── Natural Language Search Bar ───────────────────────────────────────────────
 
@@ -1873,7 +1872,6 @@ if qlat is None or qlon is None:
         </div>
         """, unsafe_allow_html=True)
     st.stop()
-    import sys; sys.exit(0)
 
 # ── Reset Focus if Origin Changes ─────────────────────────────────────────────
 
@@ -1922,12 +1920,12 @@ else:
 
 speedup = bf_us / bt_us if bt_us > 0 else 1.0
 
-# Validation against exhaustive scan
-raw_bt = {h["name"] for _, h in results}
-raw_bf = {h["name"] for _, h in bf_results}
-matches = raw_bt == raw_bf
-match_pct = len(raw_bt & raw_bf) / len(raw_bf) * 100 if raw_bf else 100.0
-found_names = set(raw_bt)
+# Validation against exhaustive scan (exact coordinates match)
+raw_bt_ids = {(round(h["lat"], 5), round(h["lon"], 5)) for _, h in results}
+raw_bf_ids = {(round(h["lat"], 5), round(h["lon"], 5)) for _, h in bf_results}
+matches = raw_bt_ids == raw_bf_ids
+match_pct = len(raw_bt_ids & raw_bf_ids) / len(raw_bf_ids) * 100 if raw_bf_ids else 100.0
+found_names = {h["name"] for _, h in results}
 meta = tree.meta_info(TOTAL)
 
 def place(h):

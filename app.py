@@ -468,15 +468,15 @@ def parse_prompt(text):
 # ── Brand Assets & Logo ────────────────────────────────────────────────────────
 
 def load_logo_base64():
-    for c in ["hospifind_brand.png", "HospiFind Logo", "hospifind_logo.png"]:
-        if os.path.exists(c):
-            with open(c, "rb") as f:
-                return base64.b64encode(f.read()).decode("utf-8")
+    if os.path.exists("hospifind_brand.png"):
+        with open("hospifind_brand.png", "rb") as f:
+            return base64.b64encode(f.read()).decode("utf-8")
     return ""
 
 LOGO_B64 = load_logo_base64()
+
 def load_favicon():
-    for f in ["favicon", "favicon.png", "favicon.ico", "hospifind_icon.png"]:
+    for f in ["favicon.ico", "favicon.png"]:
         if os.path.exists(f):
             try:
                 return Image.open(f)
